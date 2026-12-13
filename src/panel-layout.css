@@ -27,6 +27,8 @@
 .panel .note, .panel .micro-note, .panel p { font-size: .9rem; line-height: 1.55; }
 .panel-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; font: .9rem var(--font-body); }
 .panel-controls button, .segmented button, .order-toggle, .filter-bar button, .filter-bar select, .filter-bar input, .schedule-tools-disclosure > summary, .schedule-calendar-help summary { min-height: 44px; }
+/* Preserve a 44px tap target even during press feedback. */
+.panel .panel-controls button { min-height: 46px; }
 .order-toggle, .retry, .panel-controls .order-toggle, .panel-controls .segmented button { font: 600 13px/1.35 var(--font-body); text-transform: none; }
 .order-toggle, .retry { min-height: 44px; border: 1px solid #c7d0dc; border-radius: var(--radius-sm); box-shadow: none; padding: 9px 12px; color: var(--text); background: var(--panel); }
 .order-toggle[aria-pressed='true'] { transform: none; }

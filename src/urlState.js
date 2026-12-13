@@ -8,7 +8,7 @@ import { TEAMS, teamByKey } from './teams.js'
 import { DEFAULT_TAB, isTab } from './tabs.js'
 import { clampSeason, currentSeasonFor } from './seasons.js'
 
-export const DEFAULT_TEAM = 'cubs'
+export const DEFAULT_TEAM = 'bears'
 export const ARCHIVE_VIEWS = ['story', 'compare', 'history', 'records', 'rivalries', 'search', 'favorites']
 
 const isTeamKey = (key) => TEAMS.some((t) => t.key === key)
@@ -65,13 +65,13 @@ export function parseParams(search) {
 export function resolveState(search, storedTeamKey, now = new Date()) {
   const params = parseParams(search)
 
-  const teamKey = params.teamKey ?? (isTeamKey(storedTeamKey) ? storedTeamKey : DEFAULT_TEAM)
+  const teamKey = params.tab === 'coach' ? 'bears' : params.teamKey ?? (isTeamKey(storedTeamKey) ? storedTeamKey : DEFAULT_TEAM)
   const team = teamByKey(teamKey)
 
   const season =
     params.season !== undefined ? clampSeason(team, params.season, now) : currentSeasonFor(team, now)
 
-  const tab = params.tab ?? DEFAULT_TAB
+  const tab = params.tab ?? (params.gameId || params.seasonType ? 'schedule' : DEFAULT_TAB)
   return {
     teamKey,
     season,

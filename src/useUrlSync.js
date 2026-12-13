@@ -15,7 +15,7 @@ export function useUrlSync(state, onRestore, storedTeamKey) {
   // a history entry. Nor must the write that follows a back/forward, or popping
   // to a non-canonical old entry would push and destroy the forward stack.
   const firstWrite = useRef(true)
-  const suppressPush = useRef(false)
+  const restoredSearch = useRef(null)
   const restore = useRef(onRestore)
   restore.current = onRestore
 
@@ -28,17 +28,13 @@ export function useUrlSync(state, onRestore, storedTeamKey) {
     // the cascade collapses into a single entry.
     const id = setTimeout(() => {
       const next = toSearch({ teamKey, season, tab, archiveView, seasonType, gameId, includeOlder }, window.location.search)
-      if (next === window.location.search) {
-        firstWrite.current = false
-        return
-      }
+      const replace = firstWrite.current || next === restoredSearch.current
+      firstWrite.current = false
+      restoredSearch.current = null
+      if (next === window.location.search) return
 
       const url = `${window.location.pathname}${next}${window.location.hash}`
-      const replace = firstWrite.current || suppressPush.current
       window.history[replace ? 'replaceState' : 'pushState'](null, '', url)
-
-      firstWrite.current = false
-      suppressPush.current = false
     }, 0)
 
     return () => clearTimeout(id)
@@ -46,8 +42,11 @@ export function useUrlSync(state, onRestore, storedTeamKey) {
 
   useEffect(() => {
     const onPop = () => {
-      suppressPush.current = true
-      restore.current(resolveState(window.location.search, storedTeamKey))
+      const next = resolveState(window.location.search, storedTeamKey)
+      // A hash-only navigation may never trigger a render. Only suppress the
+      // matching URL restoration, never the user's next team or season change.
+      restoredSearch.current = toSearch(next, window.location.search)
+      restore.current(next)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)

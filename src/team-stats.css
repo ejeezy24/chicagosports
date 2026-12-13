@@ -1,0 +1,79 @@
+.team-statistics { color: var(--ink); font-variant-numeric: tabular-nums; }
+.team-statistics .panel, .team-ranks {
+  border: var(--card-border); border-radius: 14px;
+  background: #fff; box-shadow: var(--card-shadow);
+}
+.team-ranks { padding: 20px clamp(16px, 1.65vw, 26px); margin-bottom: 18px; }
+.team-ranks-head, .team-ranks-head h2, .rank-score, .team-ranks-head [role='group'],
+.team-statistics .stats-toolbar button { display: flex; align-items: center; }
+.team-ranks-head { flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.team-ranks-head h2, .team-statistics .panel .panel-head h2 {
+  margin: 0; font: 700 20px/1.2 var(--font-body); letter-spacing: -.035em; color: var(--ink); gap: 10px;
+}
+.team-ranks-head svg { color: var(--primary); }
+.team-ranks-head [role='group'] { padding: 3px; border-radius: 9px; background: #edf2fa; }
+.team-ranks-head button {
+  min-width: 58px; min-height: 34px; padding: 5px 12px;
+  border: 0; border-radius: 7px; color: #51617b; background: transparent; font-size: 13px; font-weight: 650;
+}
+.team-ranks-head button:hover { color: var(--primary); }
+.team-ranks-head button[aria-pressed=true] { color: white; background: var(--primary); box-shadow: var(--card-shadow); }
+.rank-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 25px; margin-block: 24px; }
+.rank-cards h3 { margin: 0; color: #556680; font: 700 12px/1.4 var(--font-body); letter-spacing: .055em; text-transform: uppercase; }
+.rank-score { justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-block: 6px 12px; }
+.rank-score strong { font: 700 32px/1.2 var(--font-body); letter-spacing: -.04em; }
+.rank-cards span { font-size: 13px; color: #5a6981; }
+.rank-score b { font-size: 15px; color: var(--primary); }
+.rank-track { background: #e7effc; border-radius: 6px; height: 9px; margin-bottom: 8px; }
+.rank-track > div { height: 100%; background: var(--primary); border-radius: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The fill enters once. Scope changes update its width without remounting it. */
+  .rank-track > div {
+    position: relative; overflow: hidden; transform-origin: left center;
+    animation: rank-fill 680ms cubic-bezier(.22,.8,.22,1) var(--rank-delay) backwards;
+    transition: width 420ms cubic-bezier(.22,.8,.22,1);
+  }
+  .rank-track > div::after {
+    content: ''; position: absolute; inset: 0 auto 0 0; width: 50%;
+    background: linear-gradient(105deg, transparent, #ffffff59, transparent);
+    transform: translateX(210%);
+    animation: rank-glint 550ms ease-in-out calc(var(--rank-delay) + 135ms) backwards;
+  }
+  @keyframes rank-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes rank-glint { from { transform: translateX(-110%); } to { transform: translateX(210%); } }
+}
+.team-ranks p { margin: 0; padding-top: 14px; border-top: var(--card-border); color: #5a6981; font-size: 12px; }
+.team-statistics .stats-toolbar {
+  flex-direction: row; flex-wrap: wrap; align-items: center; background: #f8faff;
+  padding: 12px 20px; border-bottom: var(--card-border);
+}
+.team-statistics .stats-toolbar p { font-size: 13px; }
+.team-statistics .stats-toolbar button {
+  justify-content: center; gap: 8px; border: 1px solid #c9d8f0; box-shadow: none;
+  color: var(--primary); padding: 8px 14px; background: #fff; border-radius: 8px;
+}
+.team-statistics .stats-toolbar button:hover { background: #edf4ff; }
+.team-statistics .stats-toolbar button[aria-pressed=true] { background: var(--primary); color: white; transform: none; }
+.team-statistics .stat-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 336px), 1fr)); gap: 1px; background: #e4eaf3;
+}
+.team-statistics .stat-group { padding: 18px 20px; }
+.team-statistics .stat-group h3 { font: 700 17px/1.35 var(--font-body); text-transform: none; color: var(--ink); letter-spacing: -.02em; }
+.team-statistics .stat-row { padding: 8px 0; border-bottom: 1px solid #ecf0f6; gap: 8px; }
+.team-statistics .stat-row:last-child { border: 0; }
+.team-statistics .stat-row .lbl { white-space: normal; overflow-wrap: anywhere; color: #4e5f79; }
+.team-statistics .stat-row .val { color: var(--ink); }
+.team-statistics .stat-row .rank { color: #53657d; font-size: 12px; }
+@media (max-width: 980px) {
+  .rank-cards { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .rank-cards { gap: 18px 14px; margin-block: 18px; }
+  .rank-cards h3 { font-size: 11px; min-height: 2.8em; }
+  .rank-score { flex-direction: column; align-items: flex-start; margin-block: 3px 8px; }
+  .rank-score strong { font-size: 26px; }
+  .rank-cards span { font-size: 12px; }
+  .team-statistics .stats-toolbar button { width: 100%; }
+  .team-statistics .stat-row .val { white-space: normal; text-align: right; max-width: 53%; overflow-wrap: anywhere; }
+  .team-statistics .stat-row .rank { display: inline-block; }
+}

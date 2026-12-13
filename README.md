@@ -4,66 +4,120 @@ Schedules, scores, rosters, and stats for all five Chicago pro clubs — Cubs,
 White Sox, Bears, Bulls, Blackhawks — with a season picker that goes back
 decades.
 
+- **Overview** opens with the Bears on first visit and remembers your last club. Explore expected wins, scoring trends, recent
+  results, and home, away, neutral and close-game splits. Select a point on
+  the season chart with the mouse or use the arrow keys and Enter to visit
+  that game in Schedule.
 - **Schedule & scores** — every game for the chosen season with results, scores,
-  venue, broadcast, and a running record; preseason / regular / postseason toggle.
+  venue, broadcast, and a running record. Switch between preseason, regular season and postseason.
 - **Boxscores** — expand any played game for the line score by inning, quarter or
   period, both teams' statistics side by side, and the attendance footer.
 - **Roster** — players grouped by position with number, height, weight, age,
   college, and birthplace, plus a filter box.
 - **Player stats** — season numbers for every player on the roster, sortable by
   any column.
-- **Team stats** — season totals, per-game averages, and league ranks.
+- **Team stats** compares scoring and division performance with the league
+  or conference. It shows median values and shared ranks when the standings
+  supply the comparison data. The Advanced stats button opens the full feed.
 - **Standings** — the club's division table for that season, with the Chicago
   team highlighted.
 
-Team cards at the top show each club's current record and next game, so the
-picker doubles as a "what's on today" strip. Times are shown in Chicago time.
+Choose a team and season in the header. To go further back, open **Club
+details** and enable older seasons. **More** lists every team view. The city
+scoreboard appears below the selected panel. Times use Chicago time.
 
-Every view has a URL — `?team=cubs&season=2016&tab=roster` — so a season, club
-and panel can be linked to, bookmarked, and stepped through with Back.
+Each club, season and panel has a shareable URL such as
+`?team=cubs&season=2016&tab=overview`. Links with game IDs open the schedule.
 
-While a game is being played the score refreshes on its own every 30 seconds,
-and only then: nothing polls when nothing is live, or when the tab is in the
-background. Coming back to a backgrounded tab refreshes immediately.
+## Analytics
+
+The overview uses completed regular-season games with both scores. Season
+performance measures wins minus losses against a Pythagorean estimate based
+on scoring totals through the same game. For a scoring total F, opposing
+total A and exponent k, expected wins equal games played times
+`F^k / (F^k + A^k)`. A scoreless sample gets a neutral .500 estimate.
+These describe the games played so far. The model uses fixed exponents
+and does not adjust for schedule difficulty or injuries.
+
+| League | Exponent and background | Close-game margin |
+| --- | --- | --- |
+| MLB | [1.83](https://www.mlb.com/glossary/advanced-stats/pythagorean-winning-percentage) | 1 run |
+| NFL | [2.37](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2025.1638446/full) | Up to 8 points |
+| NBA | [14](https://www.statitudes.com/p/pythagoras-of-the-hardwood) | Up to 5 points |
+| NHL | [2](https://hockeyanalytics.com/Research_files/Win_Probabilities.pdf#page=7) | 1 goal |
+
+Ties receive half a win for win rate. NHL records separate overtime losses
+where applicable, and win rate counts those as losses. Venue splits exclude
+neutral games from both home and away.
+
+`node scripts/snapshot-results.mjs` regenerates the bundled fallback for the
+current and previous season in each league. It records the capture date and
+source URLs in `src/resultsSnapshot.json`. The overview uses these results
+during initial loading or an outage. A successful response, including an
+empty schedule, takes precedence. Older seasons outside reliable schedule
+coverage lead to the archive.
+
+## Bears analytics and Coach sim
+
+The Bears overview charts weekly point margins and lets you isolate NFC North
+games. Compare Chicago and its opponents by game or season using
+[ESPN box scores](https://www.espn.com/nfl/team/schedule/_/name/chi/chicago-bears).
+Conversion rates use total attempts, and yards per play uses total offensive
+plays. Quarter scoring includes overtime when played.
+
+The passing charts pair [NFL Next Gen Stats](https://github.com/nflverse/nflverse-data/releases/tag/nextgen_stats)
+with [nflfastR play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp).
+Both come from [nflverse](https://github.com/nflverse/nflverse-data) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered to Chicago.
+Only [qualifying passers](https://nflreadr.nflverse.com/reference/load_nextgen_stats.html)
+appear. Throw locations use air yards and left, middle or right. Spikes and
+throws missing either coordinate stay off the chart. Use the play button to step
+through a game or select **Zones** to see expected points added per throw.
+The bars in QB tracking also select games by click or arrow key.
+
+The December 13, 2026 snapshots cover all 17 regular-season games in 2025
+and 12 through Week 13 of 2026, with 970 charted throws. New finals can
+appear on the live schedule before the detailed charts catch up. Refresh
+the game IDs first, then the box scores and passing data, and run the checks.
+
+```bash
+node scripts/snapshot-results.mjs
+node scripts/snapshot-bears.mjs
+node scripts/snapshot-passing.mjs
+npm test
+```
+
+Open **Coach sim** at `?team=bears&tab=coach` to face Green Bay, Detroit or
+Minnesota. Erase a three-point deficit or protect a four-point lead in two
+minutes, or play four three-minute quarters. Preview routes, call both sides,
+manage timeouts and review each snap. The play call chart compares each
+team’s run and pass mix by down and tracks defensive looks. The clock advances on snaps. Touchdowns
+include an automatic extra point. A tie starts one two-minute sudden-death
+period and can stand if nobody scores. Games are fictional and resume in the
+same browser tab.
 
 ## Stadiums
 
-Hover (or tab to) any Chicago venue name — in the controls bar, or on a home
-game in the schedule — and the ground it stands on turns underneath it, next to
-a note on when it opened and what happened there.
+Open **Club details** and hover or focus the stadium name for a rotating
+USGS aerial, venue facts and history. Escape closes the card. Reduced motion
+keeps the image still. The same venue cards appear on home games in the
+schedule. The aerials live in `src/assets/venues/`, and `src/venues.js`
+maps previous stadium names to the same buildings.
 
-The view is a USGS aerial, straight down. That choice is doing real work:
-spinning a flat photo normally reads as a spinning postcard, but from directly
-overhead a rotation is a genuine one, so the picture turns the way the ground
-would. Each aerial is framed wide enough to keep the building in the middle 70%,
-because a square has to be at least its own diagonal to cover a square window at
-every angle — otherwise the corners sweep into view mid-turn.
-
-The imagery is a work of the US federal government and so public domain. It is
-bundled at build time (`src/assets/venues/`, ~110 kB for all four) rather than
-requested at runtime, which keeps ESPN the app's only network dependency.
-Escape closes the card; `prefers-reduced-motion` holds the aerial still, north
-up.
-
-The four buildings and their history are the one part of the app that isn't
-fetched — ESPN gives a venue name and little else, so `src/venues.js` carries the
-rest. Former names are listed there too, which is how a 2004 schedule still
-resolves "U.S. Cellular Field" to the right building.
-
-The current “Chicago Night Game” skin is a dark, responsive sports dashboard:
-a compact five-team switcher, a selected-club snapshot, sticky panel tabs, and
-data-first schedule, roster, and statistics surfaces. Club color stays dynamic,
-while ordinary text uses the system UI stack for legibility. Press Start 2P is
-kept as a small accent on score badges. The design has phone-specific navigation
-and table behavior, and decorative motion drops out under
-`prefers-reduced-motion`.
+The club banners use [credited photographs](docs/venues.md) and AI-generated
+illustrations of [Soldier Field](docs/bears-art.md) and
+[Wrigley Field](docs/hero-art.md). Team marks in `public/clubs/`
+come from ESPN's team profile feeds. The interface uses locally bundled
+Inter and Barlow Condensed fonts.
 
 ## Running it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # normalizer + season-logic tests
+npm test         # data, analytics and season logic
+npm run test:browser  # Chrome integration tests
+npm run lint
 npm run build
 ```
 

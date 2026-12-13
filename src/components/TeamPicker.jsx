@@ -3,33 +3,29 @@ import { useFan } from '../FanContext.jsx'
 import { formatDate, formatTime } from '../format.js'
 import { ClubLogo } from './ClubLogo.jsx'
 
+const clubOrder = [...TEAMS].sort((a, b) => Number(b.key === 'bears') - Number(a.key === 'bears'))
+
 /** Compact club navigation; current record and next game live in Club details. */
 export function TeamPicker({ selected, onSelect, overview }) {
   const fan = useFan()
   return (
-    <nav className="teams" aria-label="Chicago teams">
-      {TEAMS.map((team) => {
+    <nav className="club-list" aria-label="Chicago teams">
+      {clubOrder.map((team) => {
         const info = overview?.[team.key]
         return (
           <button
             key={team.key}
-            className="team-card"
+            className="club-choice"
             style={{ '--card-color': accentFor(team) }}
             aria-pressed={selected === team.key}
             aria-label={team.name}
+            aria-describedby={'meta-' + team.key + ' next-' + team.key}
             onClick={() => onSelect(team.key)}
           >
-            <div className="tc-head">
-              <ClubLogo src={info?.logo} abbreviation={team.abbr} />
-              <div>
-                <div className="tc-name"><span className="tc-name-full">{team.short}</span><span className="tc-name-short">{team.key === 'whitesox' ? 'Sox' : team.key === 'blackhawks' ? 'Hawks' : team.short}</span></div>
-                <div className="tc-league">{team.leagueLabel}</div>
-              </div>
-            </div>
-            {/* Fall back to something stable so a failed overview fetch leaves
-                a labelled card rather than an empty box. */}
-            <div className="tc-meta">{fan.spoiler ? 'Record hidden' : info?.record ?? team.venue}</div>
-            <div className="tc-next">{fan.spoiler ? info?.safeNext ?? team.venue : info?.next ?? ' '}</div>
+            <ClubLogo src={'/clubs/' + team.key + '.png'} abbreviation={team.abbr} />
+            <span>{team.short}</span>
+            <div id={'meta-' + team.key} className="tc-meta" hidden>{fan.spoiler ? 'Record hidden' : info?.record ?? team.venue}</div>
+            <div id={'next-' + team.key} className="tc-next" hidden>{fan.spoiler ? info?.safeNext ?? team.venue : info?.next ?? ' '}</div>
           </button>
         )
       })}

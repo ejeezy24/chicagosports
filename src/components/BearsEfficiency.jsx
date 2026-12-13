@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import { ChevronDown, Gauge } from 'lucide-react'
+import { bearsEfficiency } from '../bearsData.js'
+import { formatDate } from '../format.js'
+import { ChartSurface } from './AnalyticsCharts.jsx'
+import '../bears-efficiency.css'
+
+const stats = [
+  ['yardsPerPlay', 'Yards per play'],
+  ['thirdDown', 'Third down'],
+  ['fourthDown', 'Fourth down'],
+  ['redZone', 'Red zone TDs'],
+  ['giveaways', 'Turnovers'],
+]
+
+function measure(stat) {
+  if (typeof stat === 'number') return { value: stat, text: String(stat) }
+  if (!stat.attempts) return { value: 0, text: '—', detail: 'No attempts' }
+  const value = stat.made / stat.attempts
+  return { value, text: (100 * value).toFixed(1) + '%', detail: stat.made + '/' + stat.attempts }
+}
+
+function Comparison({ bears, opponents }) {
+  return <div className="bears-comparison">
+    {stats.map(([key, label], index) => {
+      const left = measure(bears[key])
+      const right = measure(opponents[key])
+      // Rates use a fixed 100% scale. Scale yardage and counts to the larger
+      // of the two values so the bar lengths remain comparable.
+      const max = typeof bears[key] === 'number' ? Math.max(left.value, right.value, 1) : 1
+      const display = item => key === 'yardsPerPlay' ? item.value.toFixed(2) : item.text
+      return <div className="bears-comparison-row" key={key} style={{ '--delay': index * 60 + 'ms' }}>
+        <span>{display(left)}<small>{left.detail}</small></span>
+        <i><i style={{ width: 100 * left.value / max + '%' }} /></i>
+        <b>{label}</b>
+        <i><i style={{ width: 100 * right.value / max + '%' }} /></i>
+        <span>{display(right)}<small>{right.detail}</small></span>
+      </div>
+    })}
+  </div>
+}
+
+function QuarterScoring({ bears, opponents }) {
+  return <div className="bears-quarters">
+    <h4>Points by quarter</h4>
+    <div className="bears-periods">
+      {bears.map((points, index) => {
+        const other = opponents[index]
+        const sum = points + other
+        const diff = points - other
+        return <div key={index} style={{ '--delay': index * 70 + 'ms' }}>
+          <span>{index === 4 ? 'OT' : 'Q' + (index + 1)}</span>
+          <div className="bears-dial">
+            <svg viewBox="0 0 64 64" fill="none" strokeWidth="5" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" stroke={sum ? 'var(--opponent)' : '#354a64'} />
+              {sum > 0 && <circle cx="32" cy="32" r="28" pathLength="100" transform="rotate(-90 32 32)"
+                stroke="var(--chicago)" strokeDasharray={100 * points / sum + ' 100'} />}
+            </svg>
+            <b>{diff > 0 && '+'}{diff}</b>
+          </div>
+          <strong><span>{points}</span>–{other}</strong>
+        </div>
+      })}
+    </div>
+    <p>Each ring shows the scoring split and Chicago’s point margin.</p>
+  </div>
+}
+
+export function BearsEfficiency({ games }) {
+  const [id, setId] = useState('')
+  const season = bearsEfficiency(games)
+  if (!season) return null
+  const selected = season.games.find(row => String(row.game.id) === id)
+  const { bears, opponents } = selected ?? season
+  const single = selected?.game
+  return <section className="analytics-card chart-card bears-efficiency" aria-label="Bears efficiency comparison">
+    <div className="analytics-head">
+      <h3><Gauge />Team efficiency</h3>
+      <label className="chart-select">
+        {single ? (single.week ? 'Wk ' + single.week : formatDate(single.date)) + ' · ' + single.opponent.abbr : 'Season totals'}<ChevronDown size={15} />
+        <select aria-label="Efficiency sample" value={single?.id ?? ''} onChange={event => setId(event.target.value)}>
+          <option value="">Season totals</option>
+          {season.games.map(({ game }) => <option value={game.id} key={game.id}>
+            {game.week ? 'Week ' + game.week : formatDate(game.date)} · {game.home || game.neutral ? 'vs' : '@'} {game.opponent.name}
+          </option>)}
+        </select>
+      </label>
+    </div>
+    <div className="plot-key bears-efficiency-key">
+      <span><i className="key-square" />Bears</span>
+      <span><i className="key-square" />{single?.opponent.name ?? 'Opponents'}</span>
+      <span>{single ? formatDate(single.date, { withYear: true }) : season.played + ' of ' + games.length + ' games'} · ESPN box scores</span>
+    </div>
+    <ChartSurface className="bears-matchup" key={single?.id ?? 'season'}>
+      <Comparison bears={bears} opponents={opponents} />
+      <QuarterScoring bears={bears.quarters} opponents={opponents.quarters} />
+    </ChartSurface>
+  </section>
+}

@@ -1,63 +1,147 @@
-/* Club colors tint the dark broadcast frame and hero while the feature panels
-   keep their own light editorial surfaces. */
-@property --team-primary {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #192437;
+.team-theme { min-height: 100dvh; background: var(--bg); }
+.team-dashboard {
+  --banner-h: clamp(192px, 15.4vw, 250px);
+  --tone: color-mix(in srgb, var(--team-primary) 67%, #061a3b);
+  position: relative; isolation: isolate; display: block; overflow: hidden;
+  border: 0; margin: 0; background: #081b37; color: white; box-shadow: none;
 }
-
-@property --team-secondary {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #536072;
+.team-dashboard[data-photo=wrigley] { --tone: #082d79; }
+.team-dashboard[data-photo=chicago] { --tone: #0b2c5d; --banner-h: clamp(142px, 12vw, 192px); }
+.team-dashboard::before { display: none; }
+.banner-image { position: absolute; z-index: -1; inset: 0 0 auto; height: var(--banner-h); overflow: hidden; }
+.banner-image img {
+  position: absolute; right: 0; width: 76%; height: 100%; object-fit: cover;
+  object-position: 50% 52%;
 }
-
-.team-theme {
-  position: relative;
-  isolation: isolate;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 8px 0;
-  background: #080f1b;
+[data-photo=rate] .banner-image img { object-position: 50% 0%; }
+[data-photo=soldier-dusk] .banner-image img { width: 80%; object-position: 70% 62%; }
+[data-photo=united] .banner-image img { object-position: 50% 48%; }
+[data-photo=hawks] .banner-image img { object-position: 50% 60%; }
+.banner-image::before, .banner-image::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.banner-image::before {
+  background: linear-gradient(99deg, #06193a 0%, var(--tone) 29%, color-mix(in srgb, var(--tone) 90%, transparent) 38%, transparent 67%),
+    linear-gradient(to top, #03173950, transparent 47%);
 }
-
-.team-theme::before {
-  content: '';
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
+.banner-image::after {
   background:
-    radial-gradient(ellipse at 4% 4%, color-mix(in srgb, var(--team-primary) 38%, transparent) 0%, transparent 45%),
-    radial-gradient(ellipse at 98% 34%, color-mix(in srgb, var(--team-secondary) 34%, transparent) 0%, transparent 48%),
-    #080f1b;
+    linear-gradient(115deg, transparent 28%, #fff1 28%, #fff0 33%, transparent 33%, transparent 37%, #ffffff10 37%, #fff0 42%),
+    radial-gradient(#d2edff30 .75px, transparent 1px) 0 0 / 5px 5px;
+  mask-image: linear-gradient(100deg, #000b, transparent 23%, #000a 40%, transparent 62%);
+}
+.banner-inner {
+  --crest: clamp(116px, 10.25vw, 164px);
+  --space: clamp(17px, 1.5vw, 30px);
+  display: flex; gap: var(--space); min-height: var(--banner-h);
+  align-items: flex-start; position: relative;
+}
+.banner-crest {
+  flex: none; width: var(--crest); height: var(--crest);
+  margin: calc((var(--banner-h) - var(--crest)) / 2) 0 0 calc(-.04 * var(--crest));
+  filter: drop-shadow(0 2px 9px #001b4160);
+}
+[data-photo=wrigley] .banner-crest {
+  background: radial-gradient(circle at 50% 50%, #fff 62.7%, transparent 63.6%);
+}
+.banner-text {
+  --title: clamp(57px, 5.65vw, 92px);
+  --inset: calc((var(--banner-h) - var(--title) - 58px) / 2);
+  flex: 1; min-width: 0; padding-top: var(--inset);
+}
+[data-photo=chicago] .banner-text { align-self: center; padding: 0; }
+.banner-kicker {
+  display: flex; align-items: center; gap: 11px; color: #eef6ff;
+  font: 700 13px/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+}
+.banner-kicker span { width: 4px; height: 4px; border-radius: 50%; background: #b1d6ff; }
+.banner-text h2 {
+  color: #fff; font: italic 800 var(--title)/.98 var(--font-display);
+  letter-spacing: -.02em; text-transform: uppercase; margin: 6px 0 3px -3px;
+  text-shadow: 0 3px 9px #0419422e;
+}
+:is([data-photo=hawks], [data-photo=rate]) .banner-text { --title: clamp(45px, 4.6vw, 77px); }
+.club-details summary {
+  display: flex; align-items: center; gap: 6px; color: #eef5ff;
+  font-weight: 500; font-size: 14px; white-space: nowrap;
+}
+.club-details { font-size: 14px; }
+.club-details summary { width: fit-content; min-height: 42px; list-style: none; }
+.club-details summary:hover { color: white; text-decoration: underline; }
+.club-details summary span { height: 14px; width: 1px; background: #ffffff60; margin-inline: 10px; }
+.club-options {
+  margin: var(--inset) 0 0 calc(-.96 * var(--crest) - var(--space)); padding: 14px 0 24px; display: grid; align-content: center;
+  gap: 14px; grid-template-columns: 1fr 1fr 1fr auto; white-space: normal;
+}
+.club-options small { display: block; font-size: 11px; font-weight: 650; margin-bottom: 5px; color: #b5c6df; text-transform: uppercase; }
+.club-options .venue-tag { color: white; font: inherit; }
+.club-options label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.club-options p { grid-column: 1/-1; margin: 0; font-size: 13px; }
+@media (max-width: 960px) {
+  .banner-inner { --crest: 106px; --space: 12px; }
+  .banner-text { --title: 50px; }
+  :is([data-photo=hawks], [data-photo=rate]) .banner-text { --title: 40px; }
+  .club-options { grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+@media (max-width: 740px) {
+  .team-dashboard { --banner-h: 165px; }
+  .banner-image img { width: 100%; object-position: 58% 50%; }
+  .banner-image::before { background: linear-gradient(90deg, #051a3cfa, color-mix(in srgb, var(--tone) 89%, transparent) 36%, #0519384a 86%); }
+  .banner-inner { --crest: clamp(72px, 17vw, 100px); --space: 10px; }
+  .banner-text { --title: clamp(36px, 8vw, 49px); }
+  .banner-text h2 { margin: 3px 0 0 -1px; }
+  :is([data-photo=hawks], [data-photo=rate]) .banner-text { --title: clamp(27px, 6.1vw, 43px); }
+  .banner-kicker { font-size: 10px; gap: 8px; }
+  .club-details summary { font-size: 12px; gap: 4px; }
+  .club-details summary span { margin-inline: 5px; }
+}
+@media (max-width: 480px) {
+  .banner-inner { --crest: 70px; --space: 8px; }
+  .team-dashboard { --banner-h: 148px; }
+  .banner-image img { object-position: 40% 50%; }
+  .banner-text { --inset: calc((var(--banner-h) - var(--title) - 46px) / 2); }
+  .banner-text { --title: clamp(34px, 9.7vw, 46px); }
+  :is([data-photo=hawks], [data-photo=rate]) .banner-text { --title: clamp(25px, 7.05vw, 34px); }
+  .club-details summary { font-size: 11px; }
+  .club-options { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .banner-inner { --crest: 56px; --space: 6px; }
+  .club-details summary { font-size: 10px; }
+  .banner-kicker { font-size: 9px; }
+  :is([data-photo=hawks], [data-photo=rate]) .banner-text { --title: 6.9vw; }
 }
 
-.team-theme > .app {
-  position: relative;
-  z-index: 0;
-  width: min(calc(100% - 20px), 1240px);
-  min-height: calc(100dvh - 16px);
-  padding-top: 12px;
-  border: 1px solid #ffffff12;
-  border-radius: 20px;
-  background: #0b1423;
-  box-shadow: 0 24px 70px #0008;
+@media (min-width: 961px) and (max-height: 948px) {
+  .team-dashboard { --banner-h: clamp(166px, 22vh, 205px); }
+  .banner-inner { --crest: clamp(108px, 15vh, 142px); }
+  .banner-text { --title: clamp(58px, 8.5vh, 78px); }
+  [data-photo=wrigley] .banner-image img { width: 70%; object-position: 50% 49%; }
 }
+@media (min-width: 1700px) {
+  .banner-image img { width: min(76%, 1370px); }
+  .banner-image::before { background: linear-gradient(99deg, #06193a, var(--tone) max(34%, 100% - 1180px), #06193bb0 max(48%, 100% - 860px), transparent 85%); }
+}
+
+[data-club=bears] .club-choice[aria-pressed=true] { background: #fff2e9; color: #932f0a; border-color: #ffceb7; }
+[data-club=bears] .analytics { --vs: #f26825; }
+[data-photo=soldier-dusk] .banner-kicker { color: #ff9964; }
+[data-photo=soldier-dusk] .banner-kicker span { background: #ff9964; }
+[data-photo=soldier-dusk] .banner-image::before {
+  background: linear-gradient(100deg, #071932 7%, #0b2045 24%, #0b2146ec 33%, #0c1d3855 55%, transparent 72%);
+}
+@media (max-width:740px) {
+  [data-photo=soldier-dusk] .banner-image img { width: 100%; object-position: 67% 55%; }
+  [data-photo=soldier-dusk] .banner-image::before { background: linear-gradient(95deg,#061835f5 0%,#061835bb 48%,#06183520 90%); }
+}
+
+#tab-coach { color: #b73f06; }
+#tab-coach svg { color: #de500b; }
+#tab-coach[aria-selected=true]::after { background: #ef5a11; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .team-theme { transition: --team-primary 400ms ease, --team-secondary 400ms ease; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .team-theme,
-  .team-theme::before,
-  .team-theme > .app {
-    transition: none !important;
-  }
-}
-
-@media (max-width: 600px) {
-  .team-theme { padding: 0; }
-  .team-theme > .app { width: 100%; min-height: 100dvh; padding-top: 8px; border: 0; border-radius: 0; }
+  .kpi-spark { animation: kpi-draw .76s ease-out both; }
+  .expected-ring circle:last-child { animation: kpi-ring .88s ease-out both; }
+  .form-sequence button { animation: form-rise .28s ease-out calc(var(--step) * 48ms) backwards; }
+  @keyframes kpi-draw { from { clip-path: inset(-5% 100% -5% -5%); } to { clip-path: inset(-5%); } }
+  @keyframes kpi-ring { from { stroke-dasharray: 0 100; } }
+  @keyframes form-rise { from { opacity: 0; transform: translateY(5px); } }
 }

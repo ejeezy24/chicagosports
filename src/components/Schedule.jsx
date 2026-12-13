@@ -257,8 +257,8 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
   const open = canExpand && selected
   const canCalendar = Boolean(preview?.canCalendar)
   useEffect(() => {
-    if (open) rowRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })
-  }, [open])
+    if (selected) rowRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })
+  }, [selected])
   const copyGameLink = async () => {
     const link = gameLink(window.location.href, game.id)
     if (!link) return setCopyStatus('failed')

@@ -1,8 +1,8 @@
 /* Shared content palette and type system. The shell supplies its own dark tokens. */
 :root {
-  --font-body: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --bg: #f7f8fa;
+  --bg: #f4f6fa;
   --panel: #fff;
   --panel-2: #f1f3f6;
   --paper-highlight: #fff;

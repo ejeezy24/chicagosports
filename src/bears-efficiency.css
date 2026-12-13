@@ -1,0 +1,80 @@
+.bears-efficiency {
+  --chicago: #f26423;
+  --opponent: #7892b2;
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+}
+.bears-efficiency .analytics-head { flex-wrap: wrap; }
+.bears-efficiency-key span:first-child i { background: var(--chicago); }
+.bears-efficiency-key span:nth-child(2) i { background: var(--opponent); }
+.bears-efficiency-key span:last-child { margin-inline-start: auto; }
+.bears-matchup {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 74px); margin-top: 19px;
+}
+.bears-comparison { display: grid; }
+.bears-comparison-row {
+  display: grid; grid-template-columns: 60px 1fr 105px 1fr 60px; align-items: center;
+  gap: 8px; min-height: 46px; text-align: center; font-size: 13px;
+}
+.bears-comparison-row + .bears-comparison-row { border-top: 1px solid #e9edf3; }
+.bears-comparison-row b { font-weight: 600; }
+.bears-comparison-row span { font-weight: 700; font-size: 14px; }
+.bears-comparison-row span:first-child { text-align: left; }
+.bears-comparison-row span:last-child { text-align: right; }
+.bears-comparison-row small { display: block; color: var(--secondary); font-size: 10px; font-weight: 500; }
+.bears-comparison-row i { display: block; height: 8px; border-radius: 3px; background: #eff2f7; }
+.bears-comparison-row i i { background: var(--chicago); margin-inline-start: auto; transform-origin: right; }
+.bears-comparison-row b + i i { margin: 0; background: var(--opponent); transform-origin: left; }
+
+.bears-quarters {
+  position: relative; display: grid; align-content: center; gap: 16px;
+  text-align: center; padding: 17px 12px; color: white; border-radius: 11px;
+  background: radial-gradient(ellipse at 50% -35%, #234c79, transparent 80%), #0d233f;
+}
+.bears-quarters::before, .bears-quarters::after {
+  content: ''; position: absolute; inset: 10px auto 10px 8px; width: 5px;
+  background: repeating-linear-gradient(#9fbde242 0 1px, transparent 1px 9px);
+}
+.bears-quarters::after { right: 8px; left: auto; }
+.bears-quarters h4 { margin: 0; font-size: 14px; font-weight: 650; }
+.bears-quarters p { margin: 0; color: #c0cde0; font-size: 11px; line-height: 1.45; }
+.bears-periods { display: flex; justify-content: space-evenly; gap: 4px; }
+.bears-periods > div {
+  flex: 1; min-width: 0; display: grid; justify-items: center; gap: 6px;
+  font-size: 12px; font-weight: 650; color: #c0cde0;
+}
+.bears-dial { position: relative; width: min(94%, 80px); aspect-ratio: 1; display: grid; place-items: center; container-type: inline-size; }
+.bears-dial svg { position: absolute; inset: 0; width: 100%; }
+.bears-dial b { color: white; font-size: clamp(11px, 24cqi, 18px); }
+.bears-periods strong { font-size: 14px; color: #c7dbf4; white-space: nowrap; }
+.bears-periods strong span { color: #ff9259; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bears-matchup:not([data-entered]) .bears-comparison-row i i { transform: scaleX(0); }
+  .bears-matchup:not([data-entered]) circle + circle { opacity: 0; }
+  .bears-matchup[data-entered=true] .bears-comparison-row i i {
+    animation: bears-expand .55s cubic-bezier(.2,.75,.22,1) var(--delay) backwards;
+  }
+  .bears-matchup[data-entered=true] circle + circle {
+    animation: bears-ring .7s cubic-bezier(.24,.76,.26,1) var(--delay) backwards;
+  }
+  @keyframes bears-expand { from { transform: scaleX(0); } }
+  @keyframes bears-ring { from { stroke-dasharray: 0 100; } }
+}
+@media (max-width: 1000px) {
+  .bears-comparison-row { grid-template-columns: 52px 1fr 85px 1fr 52px; font-size: 12px; gap: 5px; }
+  .bears-periods strong { font-size: 12px; }
+}
+@media (max-width: 800px) {
+  .bears-matchup { grid-template-columns: minmax(0, 1fr); margin-top: 10px; gap: 12px; }
+}
+@media (max-width: 540px) {
+  .bears-efficiency-key span:last-child { flex-basis: 100%; }
+  .bears-quarters { gap: 11px; padding-inline: 8px; }
+  .bears-quarters::before, .bears-quarters::after { display: none; }
+  .bears-quarters p { font-size: 10px; padding-inline: 6px; }
+  .bears-periods strong { font-size: 11px; }
+  .bears-comparison-row span { font-size: 12px; }
+  .bears-comparison-row { grid-template-columns: 48px 1fr 78px 1fr 48px; font-size: 11px; }
+}

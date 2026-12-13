@@ -1,0 +1,49 @@
+.sim-stats {
+  --padding: clamp(16px, 1.55vw, 24px);
+  margin-bottom: var(--gap);
+  padding: var(--padding);
+}
+.sim-stats-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px; font-size: 13px; color: var(--muted);
+}
+.sim-stats-grid > div { padding-inline: var(--padding); }
+.sim-stats-grid > div:first-child { padding-left: 0; }
+.sim-stats-grid > div:last-child { padding-right: 0; }
+.sim-stats-grid > div + div { border-left: var(--card-border); }
+.sim-stats h4 {
+  margin: 0 0 10px; color: var(--ink);
+  font: 700 12px/1.4 var(--font-body); letter-spacing: .05em; text-transform: uppercase;
+}
+.sim-stats p { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.sim-stats-grid b { color: var(--ink); }
+.sim-mix, .sim-coverage > div > div { overflow: hidden; border-radius: 8px; }
+.sim-mix { height: 10px; background: var(--primary); margin: 14px 0 8px; }
+.sim-stats-grid i { display: block; height: 100%; background: var(--orange); }
+.sim-mix-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sim-mix-key span::before { content: ''; width: 9px; height: 9px; background: var(--orange); border-radius: 2px; }
+.sim-mix-key span + span::before { background: var(--primary); }
+.sim-coverage {
+  display: grid; gap: 4px 8px; align-items: center;
+  grid-template-columns: auto minmax(30px, 1fr) 39px;
+}
+.sim-coverage > div { display: contents; }
+.sim-coverage b { text-align: right; }
+.sim-coverage > div > div { height: 7px; background: #e3edfc; }
+.sim-coverage i { background: var(--primary); border-radius: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .sim-mix, .sim-coverage > div > div {
+    transform-origin: left;
+    animation: sim-bar-in .42s cubic-bezier(.22,.8,.22,1) backwards;
+  }
+  .sim-stats-grid i { transition: width .45s cubic-bezier(.22,.8,.22,1); }
+  @keyframes sim-bar-in { from { transform: scaleX(0); } }
+}
+@media (max-width: 850px) {
+  .sim-stats-grid { grid-template-columns: 1fr; gap: 13px; }
+  .sim-stats-grid > div { padding-inline: 0; }
+  .sim-stats-grid > div + div { border: 0; border-top: var(--card-border); padding-top: 12px; }
+  .sim-stats-grid h4 { margin-bottom: 6px; }
+  .sim-stats-grid p { margin: 0; }
+  .sim-mix { height: 8px; margin: 8px 0 5px; }
+}

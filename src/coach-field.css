@@ -1,0 +1,48 @@
+.coach-field {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 540;
+  background: #14533e;
+  user-select: none;
+}
+.coach-field .cf-zone-label {
+  font: 800 68px var(--font-display);
+  letter-spacing: 4px;
+}
+.coach-field .cf-yard { font: 800 39px var(--font-display); letter-spacing: 5px; }
+.coach-field .cf-position { font: 800 15px var(--font-display); }
+.coach-field .cf-impact { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .coach-field .cf-play { animation: cf-draw 250ms ease-out backwards; }
+  .coach-field[data-snap='true'] .cf-token {
+    animation: cf-play 2050ms linear;
+  }
+  .coach-field .cf-flight { animation: cf-air 2050ms linear; }
+  .coach-field .cf-impact {
+    transform-box: fill-box; transform-origin: center;
+    animation: cf-tackle 330ms ease-out 1740ms;
+  }
+  @keyframes cf-draw {
+    from { opacity: .1; }
+    to { opacity: 1; }
+  }
+  @keyframes cf-play {
+    0% { transform: var(--cf-start); }
+    10% { transform: var(--cf-snap); }
+    32% { transform: var(--cf-release); }
+    49% { transform: var(--cf-flight); }
+    66% { transform: var(--cf-catch); }
+    86%, 100% { transform: var(--cf-end); }
+  }
+  @keyframes cf-air {
+    32% { transform: scale(1) rotate(0); }
+    49% { transform: scale(1.95) rotate(180deg); }
+    66%, 100% { transform: scale(1) rotate(360deg); }
+  }
+  @keyframes cf-tackle {
+    from { opacity: 1; transform: scale(.6); }
+    to { opacity: 0; transform: scale(2.4); }
+  }
+}

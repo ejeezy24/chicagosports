@@ -1348,7 +1348,7 @@ test('url state falls back per key, and garbage never throws', () => {
   const bare = resolveState('', 'bears', NOW)
   assert.equal(bare.teamKey, 'bears')
   assert.equal(bare.season, currentSeasonFor(teamByKey('bears'), NOW))
-  assert.equal(bare.tab, 'schedule')
+  assert.equal(bare.tab, 'overview')
 
   // A partial link resolves the rest rather than giving up.
   assert.equal(resolveState('?tab=roster', 'bears', NOW).teamKey, 'bears')
@@ -1357,7 +1357,7 @@ test('url state falls back per key, and garbage never throws', () => {
   const junk = resolveState('?team=zzz&season=abc&tab=nope', 'whitesox', NOW)
   assert.equal(junk.teamKey, 'whitesox')
   assert.equal(junk.season, currentSeasonFor(teamByKey('whitesox'), NOW))
-  assert.equal(junk.tab, 'schedule')
+  assert.equal(junk.tab, 'overview')
 
   // An unusable stored key falls through to the default rather than crashing.
   assert.equal(resolveState('', 'not-a-team', NOW).teamKey, DEFAULT_TEAM)
@@ -1603,5 +1603,16 @@ test('every club accent stays legible on the page background', () => {
         `${t.key} accent ${accent} only reaches ${c.toFixed(2)}:1 on ${backdrop}`,
       )
     }
+  }
+})
+
+test('first visits prefer Bears analytics and the coaching link always opens Chicago football', () => {
+  assert.equal(resolveState('', null, NOW).teamKey, 'bears')
+  assert.equal(resolveState('', 'cubs', NOW).teamKey, 'cubs')
+  for (const search of ['?tab=coach', '?team=bulls&tab=coach']) {
+    const state = resolveState(search, 'cubs', NOW)
+    assert.equal(state.teamKey, 'bears')
+    assert.equal(state.tab, 'coach')
+    assert.deepEqual(resolveState(toSearch(state), null, NOW), state)
   }
 })
