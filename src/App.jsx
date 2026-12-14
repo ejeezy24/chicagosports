@@ -8,10 +8,6 @@ import { useUrlSync } from './useUrlSync.js'
 import { useAsync } from './useAsync.js'
 import { useLivePoll } from './useLivePoll.js'
 import { Schedule } from './components/Schedule.jsx'
-import { Players } from './components/Players.jsx'
-import { Roster } from './components/Roster.jsx'
-import { TeamStats } from './components/TeamStats.jsx'
-import { Standings } from './components/Standings.jsx'
 import { summarizeTeam } from './components/TeamPicker.jsx'
 import { ClubBanner, SiteHeader, TeamTabs } from './components/SiteHeader.jsx'
 import { Loading } from './components/ui.jsx'
@@ -22,16 +18,20 @@ import { scoreboardDestination } from './gameDay.js'
 import { Tonight } from './components/Tonight.jsx'
 import { MyGames } from './components/MyGames.jsx'
 import { Arcade } from './components/Arcade.jsx'
-import { Rivalry } from './components/Rivalry.jsx'
-import { Showdown } from './components/Showdown.jsx'
-import { SeasonHeatmap } from './components/SeasonHeatmap.jsx'
 import { SpoilerGate } from './FanContext.jsx'
 import { useInteractionMotion } from './useInteractionMotion.js'
-import { News } from './components/News.jsx'
 import { TimeMachine } from './components/TimeMachine.jsx'
 import { StadiumMap } from './components/StadiumMap.jsx'
 import { Overview } from './components/Overview.jsx'
 
+const TeamStats = lazy(() => import('./components/TeamStats.jsx').then(m => ({ default: m.TeamStats })))
+const Roster = lazy(() => import('./components/Roster.jsx').then(m => ({ default: m.Roster })))
+const Standings = lazy(() => import('./components/Standings.jsx').then(m => ({ default: m.Standings })))
+const Showdown = lazy(() => import('./components/Showdown.jsx').then(m => ({ default: m.Showdown })))
+const Rivalry = lazy(() => import('./components/Rivalry.jsx').then(m => ({ default: m.Rivalry })))
+const SeasonHeatmap = lazy(() => import('./components/SeasonHeatmap.jsx').then(m => ({ default: m.SeasonHeatmap })))
+const News = lazy(() => import('./components/News.jsx').then(m => ({ default: m.News })))
+const Players = lazy(() => import('./components/Players.jsx'))
 const CoachSim = lazy(() => import('./components/CoachSim.jsx'))
 const Archive = lazy(() => import('./components/Archive.jsx').then(m => ({ default: m.Archive })))
 const GreatGames = lazy(() => import('./components/GreatGames.jsx').then(m => ({ default: m.GreatGames })))

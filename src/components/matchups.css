@@ -1,0 +1,97 @@
+.compare-view .matchup-heading { gap: 12px; }
+.matchup-heading .compare-tools button {
+  display: flex; align-items: center; justify-content: center; min-height: 36px;
+  border: 1px solid #d8e0eb; border-radius: 8px; padding: 0 11px; white-space: nowrap;
+  background: white; color: var(--ink); font-size: 12px; font-weight: 650;
+}
+.matchup-heading .compare-tools button:hover { background: #edf3fc; }
+.matchup-heading .compare-tools button[aria-pressed=true] { background: var(--ink); color: white; border-color: var(--ink); }
+.matchup-heading .compare-tools .chart-select { height: 36px; font-size: 14px; }
+.matchup-heading .chart-select i { background: var(--club); width: 9px; height: 9px; border-radius: 50%; }
+.matchup-heading .chart-select + button + .chart-select i { background: var(--other); }
+.season-duel > .data-status, .rivalry-detail > .data-status { border: 0; padding: 8px 0; }
+.season-duel > .matchup-heading { margin-bottom: 5px; }
+.duel-breakdown { display: flex; flex-direction: column; justify-content: space-between; }
+.duel-breakdown .comparison-table {
+  width: 100%; min-width: 0; table-layout: fixed; background: none; border: 0; box-shadow: none;
+}
+.duel-breakdown .comparison-table :is(th, td) {
+  padding: 9px 8px; text-align: right; border: 0; border-bottom: 1px solid #e6ebf3;
+  font: 650 14px/1.3 var(--font-body); text-transform: none; letter-spacing: 0;
+  position: static; white-space: normal; background: transparent; color: var(--ink);
+}
+.duel-breakdown .comparison-table th:first-child { text-align: left; width: 44%; font-size: 13px; font-weight: 550; }
+.duel-breakdown .comparison-table thead th:first-child { font-weight: 750; font-size: 16px; }
+.duel-breakdown .comparison-table :is(td, th):nth-child(2) {
+  background: color-mix(in srgb, var(--club) 5%, white); color: color-mix(in srgb, var(--club) 80%, black);
+}
+.duel-breakdown .comparison-table :is(td, th):nth-child(3) {
+  background: color-mix(in srgb, var(--other) 5%, white); color: var(--other);
+}
+.duel-leaders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); margin-top: var(--grid-gap); }
+.duel-leaders .leader-card { border: var(--card-border); }
+.duel-leaders .data-status { padding: 8px 0; }
+.duel-leaders .leader { gap: 2px; border-bottom: 1px solid #e6ebf3; font-size: 15px; }
+.duel-leaders .leader span { font-size: 12px; }
+.duel-leaders .leader b { color: var(--club); font: 750 16px var(--font-body); }
+.duel-leaders .leader-card + .leader-card b { color: var(--other); }
+
+.series-hero {
+  display: flex; gap: clamp(12px, 5vw, 78px); align-items: center; justify-content: center;
+  margin: 18px 0 0; padding: 24px 10px; border-radius: 12px; color: white; text-align: center;
+  background:
+    linear-gradient(110deg, transparent 24%, #ffffff08 24%, transparent 40%, transparent 64%, #ffffff08 64%, transparent 78%),
+    linear-gradient(110deg, color-mix(in srgb, var(--team) 76%, #193865), #0a1c36 47%, #213d5d);
+}
+.series-hero .club-logo { width: clamp(68px, 8vw, 103px); height: auto; aspect-ratio: 1; }
+.series-hero .club-logo > span { font: 800 20px var(--font-display); color: white; }
+.series-hero .club-logo img { filter: drop-shadow(0 3px 7px #020a1a77); }
+.series-hero div > span { color: #b4d7ff; font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.series-hero h2 { margin: 3px 0; color: white; font: italic 800 clamp(29px, 3.6vw, 52px)/1.05 var(--font-display); text-transform: uppercase; }
+.series-hero small { color: #d3dfef; font-size: 13px; }
+.rivalry-detail .summary {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 19px 0;
+  background: none; text-align: center; border: 0; border-bottom: var(--card-border);
+}
+.rivalry-detail .summary div { padding: 0 5px; }
+.rivalry-detail .summary strong { color: var(--ink); font: 740 25px/1.2 var(--font-body); }
+.rivalry-detail > h3 { margin: 24px 0 10px; font: 700 20px/1.2 var(--font-body); letter-spacing: -.03em; }
+.rivalry-detail .game-card { background: white; border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 12px; margin: 12px 0; }
+.rivalry-detail > [tabindex] { scroll-margin-top: 20px; border-radius: 12px; }
+.rivalry-detail > [tabindex]:focus { outline: 2px solid var(--club); outline-offset: 3px; }
+.series-plot { margin-top: 14px; }
+.series-key { display: flex; justify-content: space-between; margin: 8px 0; font-size: 13px; font-weight: 700; }
+.series-key span:first-child, .series-rows b:first-child { color: color-mix(in srgb, var(--club) 80%, black); }
+.series-key span + span, .series-rows b:last-child { color: var(--other); }
+.series-rows > * {
+  display: grid; grid-template-columns: 38px 1fr 75px 1fr 38px; align-items: center; width: 100%;
+  padding: 6px 0; border: 0; min-height: 36px; background: none; border-radius: 7px; text-align: center;
+}
+.series-rows button:hover { background: #edf3fb; }
+.series-rows strong { font-size: 12px; color: var(--secondary); }
+.series-rows span { height: 13px; background: #eff2f8; border-radius: 4px; }
+.series-rows i { display: block; background: var(--club); height: 100%; border-radius: inherit; margin-left: auto; transform-origin: right; }
+.series-rows strong + span i { background: var(--other); margin-left: 0; transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .series-rows[data-entered=true] i { animation: grow-series .56s cubic-bezier(.2,.76,.2,1) var(--delay, 0ms) backwards; }
+  @keyframes grow-series { from { transform: scaleX(0); } }
+}
+@media (max-width: 800px) {
+  .duel-leaders { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .matchup-heading .compare-tools { gap: 6px; }
+  .matchup-heading .compare-tools .chart-select { font-size: 12px; padding-inline: 7px; }
+  .matchup-heading .compare-tools button { font-size: 11px; padding-inline: 7px; }
+  .duel-breakdown .comparison-table :is(th, td) { padding: 9px 4px; font-size: 12px; }
+  .duel-breakdown .comparison-table th:first-child { font-size: 12px; width: 41%; }
+  .series-hero { gap: 9px; padding: 18px 6px; }
+  .series-hero .club-logo { width: 48px; }
+  .series-hero div > span { font-size: 9px; letter-spacing: .04em; }
+  .series-hero small { font-size: 10px; }
+  .series-hero h2 { font-size: 24px; }
+  .rivalry-detail .summary div span { font-size: 9px; letter-spacing: .01em; }
+  .rivalry-detail .summary div strong { font-size: 19px; }
+  .series-rows > * { grid-template-columns: 29px 1fr 55px 1fr 29px; font-size: 14px; }
+  .series-rows strong { font-size: 11px; }
+}

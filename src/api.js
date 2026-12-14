@@ -279,18 +279,18 @@ export function getSummary(team, eventId, { fresh } = {}) {
 /**
  * Season statistics for every player on the roster.
  *
- * Finished seasons use league/archive sources where ESPN ignores its season
- * parameter: MLB StatsAPI, NBA Stats, the NHL, and nflverse. Current non-MLB
- * seasons still use ESPN's roster endpoint, which carries player splits.
+ * Prefer season-specific sources for finished years and weekly club splits
+ * for current football. Other live teams can use ESPN roster splits.
  */
 export function getPlayerStats(team, season) {
+  if (team.sport === 'football' && !usesArchiveData(team, season)) return getFootballPlayers(team, season)
   if (usesArchiveData(team, season)) {
     return archiveFirst(team, season, 'players', () => getArchivePlayerStats(team, season))
   }
 
   if (team.sport === 'baseball') {
     return request('mlb', `/api/v1/teams/${team.mlbId}/roster`, {
-      rosterType: 'active',
+      rosterType: 'fullSeason',
       season,
       hydrate: `person(stats(type=season,season=${season},gameType=R))`,
     })
@@ -318,7 +318,7 @@ function getArchivePlayerStats(team, season) {
     })
   }
 
-  if (team.sport === 'football' && usesArchiveData(team, season)) {
+  if (team.sport === 'football') {
     if (Number(season) < 1999) {
       return Promise.resolve({ season: Number(season), team: team.abbr, players: [], availableFrom: 1999 })
     }
@@ -341,4 +341,46 @@ export function getStandings(team, season, { level = 3, fresh } = {}) {
     level,
     seasontype: 2,
   }, { fresh })
+}
+
+// The weekly feed includes opponent and EPA fields for the player charts.
+// Use an archived season file if the weekly release is temporarily missing.
+export async function getFootballPlayers(team, season) {
+  if (season < 1999) return getArchivePlayerStats(team, season)
+  try {
+    const stats = await request('own', '/api/nfl-player-stats', { season, team: team.abbr, weekly: 1 })
+    if (stats?.players?.length) return stats
+  } catch { /* Fall back to saved or archived totals. */ }
+  if (team.key === 'bears' && [2025, 2026].includes(Number(season))) {
+    const saved = await savedFootballPlayers(season).catch(() => null)
+    if (saved) return saved
+  }
+  return archiveFirst(team, season, 'players', () => getArchivePlayerStats(team, season))
+}
+
+export function savedFootballPlayers(season) {
+  return request('own', '/data/players/bears-' + season + '.json')
+}
+
+export function getPlayerDirectory(team, season) {
+  if (team.sport === 'football') return getFootballPlayers(team, season)
+  if (team.sport === 'hockey' && !usesArchiveData(team, season)) {
+    return request('nhl', '/v1/club-stats/' + team.abbr + '/' + nhlSeason(season) + '/2')
+      .catch(() => getPlayerStats(team, season))
+  }
+  return getPlayerStats(team, season)
+}
+
+export function getPlayerLog(team, season, playerId, group) {
+  if (!/^\d+$/.test(String(playerId))) return Promise.resolve(null)
+  if (team.league === 'mlb') {
+    return request('mlb', '/api/v1/people/' + playerId + '/stats', {
+      stats: 'gameLog', group: group.toLowerCase(), season, gameType: 'R',
+    })
+  }
+  if (team.league === 'nhl') return request('nhl', '/v1/player/' + playerId + '/game-log/' + nhlSeason(season) + '/2')
+  if (team.league === 'nba' && !usesArchiveData(team, season)) {
+    return request('web', '/apis/common/v3/sports/basketball/nba/athletes/' + playerId + '/gamelog', { season })
+  }
+  return Promise.resolve(null)
 }

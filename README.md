@@ -14,8 +14,9 @@ decades.
   period, both teams' statistics side by side, and the attendance footer.
 - **Roster** — players grouped by position with number, height, weight, age,
   college, and birthplace, plus a filter box.
-- **Player stats** — season numbers for every player on the roster, sortable by
-  any column.
+- **Player stats** offers a searchable player card, selectable game logs, team
+  leaderboards, animated head-to-head radar charts and sortable season tables.
+  Choose a name, a leaderboard row or a roster card to focus a player.
 - **Team stats** compares scoring and division performance with the league
   or conference. It shows median values and shared ranks when the standings
   supply the comparison data. The Advanced stats button opens the full feed.
@@ -84,8 +85,27 @@ the game IDs first, then the box scores and passing data, and run the checks.
 node scripts/snapshot-results.mjs
 node scripts/snapshot-bears.mjs
 node scripts/snapshot-passing.mjs
+node scripts/snapshot-players.mjs
+node scripts/snapshot-tracking.mjs
 npm test
 ```
+
+For Player stats, the weekly [nflverse player data](https://github.com/nflverse/nflverse-data/releases/tag/stats_player)
+feeds the live Bears season and the saved 2025 and 2026 backups. The server
+sums only Chicago regular-season rows and counts games with a recorded stat
+line. This keeps other teams’ production out of the totals for traded players.
+The two saved seasons also include a [Next Gen Stats](https://github.com/nflverse/nflverse-data/releases/tag/nextgen_stats)
+comparison for passers, rushers and receivers with tracking coverage. The chart
+joins by season, player ID and week. It shows actual and expected completion
+rates, rushing yards or yards after catch per reception. Missing weeks are
+omitted from that panel. Coverage and eligibility vary by player.
+
+The other clubs use MLB StatsAPI, NHL game logs and ESPN NBA game logs.
+The game log average covers the selected metric and game window. Season
+tables remain visible when game logs are unavailable, with team ranks in the
+chart area. The comparison uses a separate scale for each metric, from zero
+to the team's highest value. It describes production, without adjusting for
+playing time or ranking the players' overall ability.
 
 Open **Coach sim** at `?team=bears&tab=coach` to face Green Bay, Detroit or
 Minnesota. Erase a three-point deficit or protect a four-point lead in two
@@ -132,27 +152,12 @@ ESPN's public (undocumented, unauthenticated) endpoints:
 | Roster | `…/teams/{id}/roster?season={year}` |
 | Team statistics | `sports.core.api.espn.com/v2/sports/{sport}/leagues/{league}/seasons/{year}/types/2/teams/{id}/statistics` |
 | Boxscore | `…/{sport}/{league}/summary?event={gameId}` |
-| Player stats (not baseball) | `site.web.api.espn.com/apis/common/v3/sports/{sport}/{league}/teams/{id}/roster?season={year}` |
-
-### Baseball rosters and player stats come from MLB, not ESPN
-
-The one place the app reaches outside ESPN, for two reasons. ESPN publishes
-season splits for baseball only for players who *qualify* — three or four names
-out of a 26-man roster — and it has no historical rosters for anyone. MLB's own
-public API has both, and returns a whole roster with statistics in one request:
-
-```
-statsapi.mlb.com/api/v1/teams/{mlbId}/roster
-  ?rosterType=active&season={year}&hydrate=person(stats(type=season,season={year},gameType=R))
-```
-
-It allows cross-origin requests and needs no key. The trade-off is that it
-returns raw stat keys with no labels, so the columns for hitting and pitching
-are chosen in `src/players.js` rather than discovered from the payload — unlike
-the other three leagues, where ESPN describes its own columns. A player traded
-mid-season gets one line per club plus a combined one; the club's own split is
-what a team page shows.
+| Current NBA player stats and NHL fallback | `site.web.api.espn.com/apis/common/v3/sports/{sport}/{league}/teams/{id}/roster?season={year}` |
 | Standings | `site.api.espn.com/apis/v2/sports/{sport}/{league}/standings?season={year}&level=3` |
+
+MLB player totals use the full-season roster with hydrated regular-season
+statistics. For players who changed clubs, the app prefers the Chicago split.
+Current roster biographies still come from ESPN.
 
 No API key, no account, no rate-limit paperwork — but also no service
 guarantees. These are the endpoints ESPN's own site uses, and they can change

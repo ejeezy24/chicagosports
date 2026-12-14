@@ -69,8 +69,7 @@ function splitForTeam(entry, mlbTeamId) {
   const splits = entry?.splits ?? []
   return (
     splits.find((s) => String(s.team?.id) === String(mlbTeamId)) ??
-    splits.find((s) => !s.numTeams) ??
-    splits[0] ??
+    splits.find((s) => s.team?.id == null && !s.numTeams) ??
     null
   )
 }

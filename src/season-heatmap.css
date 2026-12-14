@@ -1,0 +1,88 @@
+.heatmap-view .schedule-filter-bar {
+  margin: 0 var(--pad); padding-block: 16px; border-block: 0;
+}
+.heatmap-view .schedule-filter-bar button,
+.heatmap-view .list-toolbar button,
+.heatmap-view .heat-detail > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 8px 13px; background: var(--soft); color: var(--spot);
+  font: 610 13px/1.25 var(--font-body); border: 1px solid transparent; border-radius: 8px; box-shadow: none;
+}
+.heatmap-view .list-toolbar button:hover:enabled, .heatmap-view .schedule-filter-bar button:hover,
+.heatmap-view .heat-detail > button:hover { border-color: var(--spot); }
+.heatmap-view .list-toolbar { background: #f6f8fc; padding: 7px var(--pad); gap: 6px; border-block: var(--card-border); }
+.heatmap-view .list-toolbar button { background: white; border: var(--card-border); color: var(--ink); }
+.heatmap-view .schedule-calendar-help { margin: 0 var(--pad); }
+.heatmap-view .schedule-calendar-help summary { font-size: 12px; font-weight: 550; color: var(--muted); }
+.heatmap-view .summary { margin: 0 var(--pad); }
+.heatmap-view .heatmap {
+  --heat-gap: 6px; padding: 0 var(--pad) 18px; margin-top: 18px; border-top: var(--card-border);
+}
+.heatmap-view .heat-legend {
+  margin: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; color: var(--muted); font: 510 13px/1.4 var(--font-body); padding: 16px 0;
+}
+.heat-legend strong { display: block; margin-bottom: 4px; font-size: 17px; font-weight: 710; letter-spacing: -.03em; color: var(--ink); }
+.heat-ranges { display: grid; gap: 3px; width: min(100%, 266px); }
+.heat-ranges > div {
+  display: grid; grid-template-columns: 39px repeat(4, 1fr); align-items: center; gap: 3px;
+  font: 620 12px/1.25 var(--font-body);
+}
+.heat-ranges b { text-align: center; border-radius: 4px; padding: 5px 3px; font-weight: 670; }
+.heat-months { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.heat-month {
+  background: #f8fafc; border: var(--card-border); border-radius: 12px; padding: 15px; min-width: 0;
+}
+.heat-month header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.heat-month header h3 { margin: 0; font: 690 16px/1.35 var(--font-body); letter-spacing: -.03em; color: var(--ink); }
+.heat-month header strong { color: var(--muted); font-size: 13px; }
+.heat-focus {
+  font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--muted); margin: 4px 0 11px;
+}
+.heat-month .heat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: var(--heat-gap);
+}
+.heat-month .heat-grid:not(:has(:nth-child(4))) { grid-template-columns: repeat(3,minmax(44px, 1fr)); }
+.heat-month .heat-tile {
+  width: 100%; height: 51px; display: grid; place-content: center; gap: 3px;
+  background: #e5ebf4; color: #405775; border: 0; border-radius: 7px; box-shadow: none;
+  font: 640 10px/1.15 var(--font-body); letter-spacing: .01em;
+}
+.heat-tile b { font: 710 15px/1.15 var(--font-body); letter-spacing: -.025em; }
+.heat-month .heat-tile.live { background: #fff4cc; color: #935000; }
+.heat-month .heat-tile.t { background: #617493; color: white; }
+.heatmap-view .heatmap .w[data-level="0"] { background: #c0f2de; color: #095540; }
+.heatmap-view .heatmap .w[data-level="1"] { background: #58d6aa; color: #00392d; }
+.heatmap-view .heatmap .w[data-level="2"] { background: #058058; color: white; }
+.heatmap-view .heatmap .w[data-level="3"] { background: #04503f; color: white; }
+.heatmap-view .heatmap .l[data-level="0"] { background: #ffdade; color: #912037; }
+.heatmap-view .heatmap .l[data-level="1"] { background: #ff8996; color: #5c1226; }
+.heatmap-view .heatmap .l[data-level="2"] { background: #ce3055; color: white; }
+.heatmap-view .heatmap .l[data-level="3"] { background: #871432; color: white; }
+.heat-month .heat-tile:is(:hover,:focus-visible,[aria-pressed=true]) { outline: 2px solid var(--spot); outline-offset: 2px; }
+.heatmap-view .heat-note { display: block; font-size: 12px; color: var(--muted); margin-top: 12px; }
+.heatmap-view > .panel > .heat-note { margin-inline: var(--pad); }
+.heat-detail { padding: 14px var(--pad) 0; scroll-margin-top: 74px; border-top: var(--card-border); outline-offset: -3px; }
+.heat-detail .game-card > :is(.game-actions,.game-main) { padding-inline: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .heat-month .heat-tile {
+    animation: heat-bloom .35s cubic-bezier(.18,.76,.3,1) backwards;
+    transition: translate .18s ease, background .18s ease;
+  }
+  .heat-month .heat-tile:hover { translate: 0 -2px; }
+  @keyframes heat-bloom { from { opacity: 0; transform: scale(.75); } }
+}
+@media (max-width: 1030px) {
+  .heat-months { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 680px) {
+  .heatmap-view .heat-legend { align-items: flex-start; flex-direction: column; font-size: 12px; }
+  .heat-months { grid-template-columns: 1fr; gap: 10px; }
+  .heat-month { padding: 12px; }
+  .heatmap-view .list-toolbar { font-size: 12px; }
+}
+@media (max-width: 365px) {
+  .heat-month { padding: 9px; }
+  .heatmap-view .heatmap { --heat-gap: 5px; }
+}

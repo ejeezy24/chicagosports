@@ -44,3 +44,25 @@ test('historical and partial race states remain honest', async ({ page }) => {
   await expect(page.getByText('Historical season snapshot.')).toBeVisible()
   await expect(page.getByText('Seeds are ESPN’s published positions', { exact: false })).toBeVisible()
 })
+
+test('race chart switches between divisions and conferences with keyboard-accessible profiles', async ({ page }) => {
+  await mockRace(page)
+  await page.goto('/?team=cubs&season=2026&tab=playoffrace')
+  await expect(page.locator('.race-profile')).toContainText('Chicago Cubs')
+  await page.getByLabel('Race statistic').selectOption('wins')
+  const brewers = page.getByRole('button', { name: /Milwaukee Brewers/ })
+  await brewers.press('Enter')
+  await expect(brewers).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.race-profile')).toContainText('Milwaukee Brewers')
+  await page.getByLabel('Race group').selectOption('National League')
+  await expect(page.locator('.race-bars button')).toHaveCount(15)
+  await expect(page.locator('.race-profile')).toContainText('Chicago Cubs')
+})
+
+test('missing schedule and standings do not invent a race or a zero count', async ({ page }) => {
+  await page.route('**/espn/**', route => route.fulfill({ json: {} }))
+  await page.goto('/?team=bears&season=2026&tab=playoffrace')
+  await expect(page.getByText('No standings groups were returned for this season.')).toBeVisible()
+  await expect(page.getByText('Remaining schedule unavailable.')).toBeVisible()
+  await expect(page.locator('.race-profile, .race-bars, .race-remaining')).toHaveCount(0)
+})

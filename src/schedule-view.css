@@ -1,0 +1,172 @@
+.schedule-view, .finder-view {
+  --pad: clamp(14px, 1.65vw, 24px);
+  --spot: var(--primary);
+  --soft: #eff5ff;
+  --win: #069d72;
+  --loss: #ea5265;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+[data-club=bears] :is(.schedule-view,.finder-view) { --spot: #bf4408; --soft: #fff2e9; }
+:is(.schedule-view,.finder-view) > .panel {
+  border: var(--card-border); border-radius: 14px; box-shadow: var(--card-shadow); background: white;
+}
+:is(.schedule-view,.finder-view) > .panel > .panel-head { padding: 14px var(--pad); gap: 12px; }
+:is(.schedule-view,.finder-view) > .panel > .panel-head h2 {
+  display: flex; align-items: center; gap: 10px; font: 740 22px/1.25 var(--font-body); letter-spacing: -.04em; color: var(--ink);
+}
+:is(.schedule-view,.finder-view) .panel-head h2 svg { color: var(--spot); }
+:is(.schedule-view,.finder-view) .panel .game-actions {
+  gap: 2px 12px; align-items: center; border-bottom: var(--card-border); padding-block: 0 6px;
+}
+:is(.schedule-view,.finder-view) .game-actions .text-button,
+:is(.schedule-view,.finder-view) .game-actions .video-links > summary {
+  display: inline-flex; align-items: center; gap: 6px; color: #4e627d; border: 0;
+  background: transparent; border-radius: 7px; box-shadow: none; padding: 4px 6px;
+  font: 570 12px/1.3 var(--font-body); min-height: 38px;
+}
+:is(.schedule-view,.finder-view) .game-actions .video-links > summary::before { content: '▶'; color: #db3144; font-size: 10px; }
+:is(.schedule-view,.finder-view) .game-actions :is(.text-button, .video-links > summary):hover {
+  background: var(--soft); text-decoration: none; color: var(--spot);
+}
+:is(.schedule-view,.finder-view) :is(.g-result,.game-score) .badge {
+  min-width: 27px; padding: 5px; border: 0; font: 750 13px/1.3 var(--font-body);
+  color: #465c7a; border-radius: 6px; background: #e8eff9; box-shadow: none;
+}
+:is(.schedule-view,.finder-view) :is(.g-result,.game-score) .badge.w { background: #d9f7eb; color: #067352; }
+:is(.schedule-view,.finder-view) :is(.g-result,.game-score) .badge.l { background: #ffe0e5; color: #be2138; }
+
+.schedule-view .panel-controls :is(.order-toggle,.segmented button),
+.schedule-view .schedule-export-tools button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 46px; border: 1px solid #d6dfea; box-shadow: none;
+  color: var(--ink); background: white; padding: 8px 13px;
+  font: 600 13px/1.3 var(--font-body); border-radius: 7px;
+}
+.schedule-view .panel-controls .segmented {
+  padding: 3px; gap: 2px; border: none; box-shadow: none; background: #edf2fa;
+}
+.schedule-view .panel-controls .segmented button { border: 0; background: transparent; color: #445876; }
+.schedule-view .panel-controls button:hover { color: var(--spot); background: var(--soft); }
+.schedule-view .panel-controls .segmented button[aria-pressed=true] { color: #fff; background: #112d55; }
+.schedule-view .schedule-tools-disclosure { margin-inline: var(--pad); border-bottom: 0; }
+.schedule-view .schedule-tools-disclosure > summary {
+  display: flex; align-items: center; gap: 8px; color: var(--spot); font: 620 13px/1.3 var(--font-body);
+}
+.schedule-view .schedule-count { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 500; }
+.schedule-view .filter-count { margin-left: 0; color: var(--spot); }
+.schedule-view .schedule-filter-bar { background: transparent; border-top: var(--card-border); box-shadow: none; }
+.finder-view .great-games-controls :is(select,input),
+.schedule-view .schedule-filter-bar select {
+  min-height: 44px; min-width: 0; width: 100%; padding: 7px 9px; background: white;
+  border: 1px solid #d2ddeb; border-radius: 8px; box-shadow: 0 2px 3px #142b4c09;
+  font: 540 14px/1.3 var(--font-body); color: var(--ink); text-overflow: ellipsis;
+}
+.schedule-view .schedule-export-tools { padding: 10px 0; }
+.schedule-view .fixture-recap {
+  display: flex; align-items: center; padding: 15px var(--pad) 17px;
+  gap: clamp(16px, 3vw, 48px); border-top: var(--card-border);
+}
+.schedule-view .summary {
+  padding: 0; border: 0; background: transparent; flex: 1;
+  grid-template-columns: minmax(max-content,1.25fr) repeat(3, 1fr);
+}
+.schedule-view .summary > div { min-height: 48px; padding-inline: clamp(8px, 1.25vw, 20px); }
+.schedule-view .summary > div:first-child { padding-left: 0; }
+.schedule-view .summary div strong {
+  white-space: nowrap;
+  font: 720 clamp(22px, 2vw, 30px)/1.2 var(--font-body); letter-spacing: -.04em; color: var(--ink);
+}
+.schedule-view .summary div span { font-size: 11px; font-weight: 690; }
+.schedule-margins { flex: 1.25; min-width: 0; }
+.margin-key { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.margin-key strong { font-size: 13px; color: var(--ink); letter-spacing: -.02em; }
+.margin-key span { color: var(--muted); font-size: 12px; text-align: right; }
+.margin-series { display: flex; height: 54px; position: relative; }
+.margin-series::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 1px solid #b4c3da; }
+.margin-series button {
+  position: relative; flex: 1; min-width: 0; padding: 0; border: none; background: none;
+  border-radius: 4px; outline-offset: 0;
+}
+.margin-series button i {
+  display: block; width: min(82%, 25px); margin: auto; position: absolute; left: 0; right: 0; top: 47%;
+  border-radius: 3px; min-height: 3px; background: #c6d1e1; transform-origin: center;
+}
+.margin-series [data-margin=win] i {
+  top: auto; bottom: 50%; background: var(--win); border-radius: 3px 3px 0 0; transform-origin: bottom;
+}
+.margin-series [data-margin=loss] i {
+  top: 50%; background: var(--loss); border-radius: 0 0 3px 3px; transform-origin: top;
+}
+.margin-series [data-margin=tie] i { background: #6d7ea0; }
+.margin-series button[data-active=true] { background: #e1eaf8; }
+.margin-series button[data-active=true] i { filter: brightness(.83); }
+.schedule-view .month-toggle {
+  min-height: 48px; padding: 9px var(--pad); font: 680 15px/1.4 var(--font-body); text-transform: none;
+  letter-spacing: -.01em; background: #f2f5fa; color: var(--ink); border-block: var(--card-border);
+}
+.schedule-view .month-toggle:hover { background: #e9eff9; }
+.schedule-view .month-toggle span:last-child { display: flex; align-items: center; gap: 12px; }
+.schedule-view :is(.month-toggle,.g-toggle)[aria-expanded=true] svg { transform: rotate(180deg); }
+.schedule-view .game { border-bottom: 0; padding: 14px var(--pad) 3px; color: var(--ink); }
+.schedule-view .game .g-toggle { display: grid; place-items: center; padding: 0; color: var(--primary); background: #f3f7fd; border: 0; }
+.schedule-view .game .g-toggle.is-empty { background: none; }
+.schedule-view .game .g-toggle:hover, .schedule-view .game .g-toggle[aria-expanded=true] { background: #dae8ff; }
+.schedule-view .game .g-logo { width: 34px; height: 34px; }
+.schedule-view .game .g-date { font-weight: 640; color: var(--ink); }
+.schedule-view .game .g-date small { color: var(--muted); font-weight: 500; }
+.schedule-view .game .g-result .score, .finder-view .game-score > strong {
+  font: 730 20px/1.2 var(--font-body); letter-spacing: -.035em; color: var(--ink);
+}
+.schedule-view .game:is(.today,:focus,.is-open) { background: var(--soft); box-shadow: inset 4px 0 var(--spot); outline-offset: -3px; }
+.schedule-view .game:is(.today,:focus,.is-open) + .schedule-ticket-actions { background: var(--soft); box-shadow: inset 4px 0 var(--spot); }
+.schedule-view .schedule-ticket-actions { padding-left: calc(var(--pad) + 160px); }
+.schedule-view .game-preview { border-bottom: var(--card-border); background: #f7faff; }
+.schedule-view .game-detail-tools { color: var(--muted); text-transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .margin-series i { animation: fixture-rise .42s cubic-bezier(.2,.86,.3,1) backwards; transition: height .3s ease; }
+  .schedule-view :is(.month-toggle,.g-toggle) svg { transition: transform .2s ease; }
+  @keyframes fixture-rise { from { transform: scaleY(0); } }
+}
+@media (max-width: 920px) {
+  .schedule-view .panel .panel-head { flex-wrap: wrap; }
+  .schedule-view .panel .panel-controls { justify-content: flex-start; }
+  .schedule-view .fixture-recap { flex-direction: column; gap: 10px; padding-block: 10px; }
+  .schedule-view .fixture-recap > * { width: 100%; flex: none; }
+  .schedule-view .summary > div { padding-inline: 14px; }
+  .margin-series { height: 46px; }
+}
+@media (max-width: 720px) {
+  .finder-view .great-games-controls :is(select,input), .schedule-view .schedule-filter-bar select { font-size: 16px; }
+  .schedule-view .panel .panel-head .count { width: 100%; }
+  .schedule-view .panel .panel-head { padding-block: 12px; gap: 10px; }
+  .schedule-view .panel .panel-controls { gap: 6px; }
+  .schedule-view .panel-controls :is(.order-toggle,.segmented button) { padding-inline: 10px; font-size: 12px; }
+  .schedule-view .panel-controls .segmented { display: flex; width: 100%; }
+  .schedule-view .panel-controls .segmented button { flex: 1; padding-inline: 5px; }
+  .schedule-view .game { padding: 10px 12px 0; gap: 5px 8px; }
+  .schedule-view .game .g-logo { width: 28px; height: 28px; }
+  .schedule-view .game .g-result .score { font-size: 16px; }
+  .schedule-view .game .g-result { gap: 5px; }
+  .schedule-view .schedule-ticket-actions { padding-left: 8px; }
+  :is(.schedule-view,.finder-view) .panel .game-actions { gap: 0 5px; }
+  :is(.schedule-view,.finder-view) .game-actions .text-button,
+  :is(.schedule-view,.finder-view) .game-actions .video-links > summary {
+    min-height: 44px; padding-inline: 5px; font-size: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .schedule-view .summary > div { padding-inline: 7px; min-height: 42px; }
+  .schedule-view .summary div span { font-size: 10px; letter-spacing: .03em; }
+  .schedule-view .summary div strong { font-size: 19px; }
+  .schedule-view .schedule-tools-disclosure > summary { gap: 5px; flex-wrap: wrap; font-size: 12px; }
+  .schedule-view .schedule-count { font-size: 11px; }
+  .schedule-view .panel-controls .order-toggle { padding-inline: 7px; gap: 3px; }
+  .margin-key strong { font-size: 12px; white-space: nowrap; }
+  .margin-key span { font-size: 11px; }
+}
+@media (max-width: 365px) {
+  .schedule-view .summary > div { padding-inline: 5px; }
+  .schedule-view .summary div span { font-size: 9px; letter-spacing: .01em; }
+  .schedule-view .summary div strong { font-size: 17px; }
+}

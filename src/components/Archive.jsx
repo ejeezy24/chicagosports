@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Archive as ArchiveIcon, ChevronDown, ChartNoAxesColumn, Trophy } from 'lucide-react'
+import { analyzeSeason } from '../analytics.js'
 import { getPlayerStats, getSchedule, usesArchiveData } from '../api.js'
 import { loadTeamArchiveSnapshots } from '../archiveSnapshots.js'
 import { ARCHIVE, RIVALRIES, allArchiveEntries, cityChampionships, closestAnniversary } from '../archiveData.js'
@@ -14,8 +16,10 @@ import {
 import { seasonLabel } from '../seasons.js'
 import { teamByKey } from '../teams.js'
 import { useAsync } from '../useAsync.js'
-import { Async, Panel } from './ui.jsx'
+import { Async } from './ui.jsx'
+import { ChartSurface } from './AnalyticsCharts.jsx'
 import { VideoLinks } from './VideoLinks.jsx'
+import './archive.css'
 
 const VIEWS = [
   ['story', 'Season story'],
@@ -68,20 +72,17 @@ export function Archive({ team, season, seasons, view = 'story', onViewChange = 
   }
 
   return (
-    <Panel
-      title={`${team.short} archive desk`}
-      aside={`${ARCHIVE[team.key].championships.length} championships`}
-      note="Live season feeds power the story and comparisons. The timeline and franchise records are curated from official league and club history pages."
-    >
-      <div className="provenance-strip" aria-label="Archive data guide">
-        <span><i className="source-dot verified" /> Curated and verified</span>
-        <span><i className="source-dot live" /> League feed</span>
-        <span><i className="source-dot local" /> Saved on this device</span>
-      </div>
-      <div className="archive-nav" aria-label="Archive sections">
-        {VIEWS.map(([id, label]) => (
-          <button key={id} aria-pressed={view === id} onClick={() => onViewChange(id)}>{label}</button>
-        ))}
+    <div className="analytics archive-view" data-team={team.key}>
+      <div className="analytics-card chart-card">
+        <div className="analytics-head">
+          <h3><ArchiveIcon />{team.short} archive</h3>
+          <span className="archive-titles"><Trophy size={16} />{ARCHIVE[team.key].championships.length} championships</span>
+        </div>
+        <div className="archive-nav" role="group" aria-label="Archive sections">
+          {VIEWS.map(([id, label]) => (
+            <button key={id} aria-pressed={view === id} onClick={() => onViewChange(id)}>{label}</button>
+          ))}
+        </div>
       </div>
 
       {view === 'story' ? (
@@ -105,16 +106,20 @@ export function Archive({ team, season, seasons, view = 'story', onViewChange = 
       {view === 'rivalries' ? <RivalriesView team={team} toggleFavorite={toggleFavorite} favorites={favorites} /> : null}
       {view === 'search' ? <SearchView team={team} season={season} data={state.data} toggleFavorite={toggleFavorite} favorites={favorites} /> : null}
       {view === 'favorites' ? <FavoritesView favorites={favorites} toggleFavorite={toggleFavorite} /> : null}
-    </Panel>
+      <p className="archive-credit">Season stories and comparisons use league feeds. Franchise history and records come from official league and club archives. Favorites stay on this device.</p>
+    </div>
   )
 }
 
 function SeasonStory({ team, season, data, toggleFavorite, favorites }) {
   const regular = scheduleEvents(data.regular, team.espnId)
   const postseason = scheduleEvents(data.postseason, team.espnId)
-  const completed = regular.filter((game) => game.completed)
+  const completed = analyzeSeason(team, regular, season)?.games ?? []
   const record = recordFromGames(completed)
-  const playoffRecord = recordFromGames(postseason.filter((game) => game.completed))
+  const regularIds = new Set(completed.map(game => String(game.id)))
+  const playoffRecord = recordFromGames(postseason.filter(game => game.completed &&
+    !regularIds.has(String(game.id)) && (game.season == null || Number(game.season) === Number(season)) &&
+    (game.seasonType == null || Number(game.seasonType) === 3)))
   const streak = longestWinStreak(completed)
   const biggest = [...completed]
     .filter((game) => game.result === 'W')
@@ -124,21 +129,24 @@ function SeasonStory({ team, season, data, toggleFavorite, favorites }) {
     .sort((a, b) => margin(b) - margin(a))
     .slice(0, 3)
   const groups = normalizePlayerGroups(team, season, data.players)
-  const featured = groups.flatMap((group) => group.rows.map((row) => ({ ...row, columns: group.columns }))).slice(0, 3)
+  const featured = groups.flatMap(group => group.rows.map((row, position) => ({ ...row, columns: group.columns, order: position })))
+    .sort((a, b) => a.order - b.order)
+    .filter((row, index, list) => list.findIndex(candidate => candidate.name === row.name) === index)
+    .slice(0, 3)
   const anniversary = closestAnniversary(team.key)
   const archive = ARCHIVE[team.key]
   const card = {
     teamKey: team.key,
     type: 'Season',
     title: `${seasonLabel(team, season)} ${team.short}`,
-    detail: `${record.text} regular season${playoffRecord.played ? ` · ${playoffRecord.text} postseason` : ''}`,
+    detail: `${record.played ? record.text : 'No finals listed'} regular season${playoffRecord.played ? ` · ${playoffRecord.text} postseason` : ''}`,
   }
 
   return (
-    <div className="archive-body">
+    <div className="archive-body season-archive">
       <section className="story-hero">
         <div>
-          <span className="archive-kicker">The season in one clipping</span>
+          <span className="archive-kicker">Season story</span>
           <h3>{seasonLabel(team, season)} {team.short}</h3>
           <p>{seasonSummary(team, season, record, playoffRecord, streak)}</p>
         </div>
@@ -148,9 +156,11 @@ function SeasonStory({ team, season, data, toggleFavorite, favorites }) {
       <div className="archive-stats">
         <Stat label="Games played" value={record.played || '—'} />
         <Stat label="Best win streak" value={streak ? `${streak} games` : '—'} />
-        <Stat label="Postseason" value={playoffRecord.played ? playoffRecord.text : 'No games'} />
+        <Stat label="Postseason" value={playoffRecord.played ? playoffRecord.text : '—'} />
         <Stat label="Biggest win" value={biggest ? `+${margin(biggest)} vs ${biggest.opponent.abbr}` : '—'} />
       </div>
+
+      {completed.length > 0 && <FormChart games={completed} />}
 
       {archive.championships.includes(Number(season)) ? (
         <div className="championship-banner">★ Championship season · Banner year {season}</div>
@@ -158,19 +168,19 @@ function SeasonStory({ team, season, data, toggleFavorite, favorites }) {
 
       <div className="archive-columns">
         <section className="archive-sheet">
-          <h4>Memorable games</h4>
+          <h4>Biggest wins</h4>
           {memorable.length ? memorable.map((game) => (
             <div className="archive-line" key={game.id}>
               <time>{compactDate(game.date)}</time>
               <strong>{game.home ? 'vs' : '@'} {game.opponent.name}</strong>
               <span>{game.ourScore}–{game.theirScore}</span>
             </div>
-          )) : <p className="archive-empty">Completed games will appear here.</p>}
+          )) : <p className="archive-empty">No wins listed for this season.</p>}
         </section>
         <section className="archive-sheet">
-          <h4>Season names</h4>
+          <h4>Featured players</h4>
           {featured.length ? featured.map((player) => (
-            <div className="archive-line" key={player.id}>
+            <div className="archive-line" key={player.id ?? player.name}>
               <strong>{player.name}</strong>
               <span>{player.position ?? 'Player'}</span>
               <span>{firstStat(player)}</span>
@@ -200,10 +210,58 @@ function SeasonStory({ team, season, data, toggleFavorite, favorites }) {
   )
 }
 
+function FormChart({ games }) {
+  const [venue, setVenue] = useState('All games')
+  const [index, setIndex] = useState(null)
+  const groups = {
+    'All games': games,
+    Home: games.filter(game => game.home && !game.neutral),
+    Away: games.filter(game => !game.home && !game.neutral),
+    Neutral: games.filter(game => game.neutral),
+  }
+  const rows = groups[venue]
+  const count = rows.length
+  const selected = Math.min(index ?? count - 1, count - 1)
+  const game = rows[selected]
+  const record = recordFromGames(rows.slice(0, selected + 1))
+  const label = compactDate(game.date) + ' · ' + (game.home || game.neutral ? 'vs ' : '@ ') + game.opponent.name
+  const result = game.result + ' ' + game.ourScore + '–' + game.theirScore
+  const locate = event => {
+    if (event.type === 'pointermove' && event.pointerType === 'touch') return
+    const box = event.currentTarget.getBoundingClientRect()
+    setIndex(Math.min(count - 1, Math.max(0, Math.floor(count * (event.clientX - box.left) / box.width))))
+  }
+  return <section className="analytics-card chart-card archive-form">
+    <div className="analytics-head">
+      <h3><ChartNoAxesColumn />Season results</h3>
+      <label className="chart-select">{venue}<ChevronDown size={15} />
+        <select aria-label="Season results venue" value={venue} onChange={e => { setVenue(e.target.value); setIndex(null) }}>
+          {Object.keys(groups).filter(key => groups[key].length).map(key => <option key={key}>{key}</option>)}
+        </select>
+      </label>
+    </div>
+    <div className="form-key">
+      <span>Win</span><span>Loss</span>{rows.some(row => row.result === 'T') && <span>Tie</span>}
+      <strong>{record.text} through game {selected + 1}</strong>
+    </div>
+    <ChartSurface className="form-strip" key={venue} aria-hidden="true"
+      style={{ '--games': count }} onPointerDown={locate} onPointerMove={locate}>
+      {rows.map((row, i) => <i key={row.id} data-result={row.result} data-current={i === selected}
+        style={{ '--lag': i * 520 / count + 'ms' }} />)}
+    </ChartSurface>
+    <div className="form-detail">
+      <span>{label} <b>{result}</b></span>
+      <input aria-label="Explore season results" type="range" min="1" max={count} value={selected + 1}
+        aria-valuetext={label + ', ' + result + ', record ' + record.text} disabled={count < 2}
+        onChange={e => setIndex(Number(e.target.value) - 1)} />
+    </div>
+  </section>
+}
+
 function CompareView({ team, season, seasons, compareSeason, setCompareSeason, current, comparison }) {
   const [mode, setMode] = useState('players')
-  const currentGames = scheduleEvents(current.data?.regular, team.espnId).filter((game) => game.completed)
-  const otherGames = scheduleEvents(comparison.data, team.espnId).filter((game) => game.completed)
+  const currentGames = analyzeSeason(team, scheduleEvents(current.data?.regular, team.espnId), season)?.games ?? []
+  const otherGames = analyzeSeason(team, scheduleEvents(comparison.data, team.espnId), compareSeason)?.games ?? []
   const a = seasonMetrics(currentGames)
   const b = seasonMetrics(otherGames)
   return (
@@ -228,8 +286,8 @@ function CompareView({ team, season, seasons, compareSeason, setCompareSeason, c
               </select>
             </label>
           </div>
-          <Async state={current} what="the selected season" rows={4} isEmpty={(data) => !data?.regular} empty="No regular-season games are available to compare.">
-            {() => <Async state={comparison} what="the comparison season" rows={4} isEmpty={(data) => !data} empty="No games are available for the comparison season.">
+          <Async state={current} what="the selected season" rows={4} isEmpty={() => !currentGames.length} empty="No regular-season games are available to compare.">
+            {() => <Async state={comparison} what="the comparison season" rows={4} isEmpty={() => !otherGames.length} empty="No games are available for the comparison season.">
             {() => (
               <div className="compare-board">
                 <CompareRow label="Record" a={a.record.text} b={b.record.text} />
@@ -454,8 +512,8 @@ function SourceLink({ data, compact = false }) {
 function Stat({ label, value }) { return <div><span>{label}</span><strong>{value}</strong></div> }
 
 function CompareRow({ label, a, b, lower = false }) {
-  const an = Number(String(a).replace(/[^0-9.-]/g, ''))
-  const bn = Number(String(b).replace(/[^0-9.-]/g, ''))
+  const an = Number(String(a).replace(/[%,]/g, ''))
+  const bn = Number(String(b).replace(/[%,]/g, ''))
   const aWins = Number.isFinite(an) && Number.isFinite(bn) && (lower ? an < bn : an > bn)
   const bWins = Number.isFinite(an) && Number.isFinite(bn) && (lower ? bn < an : bn > an)
   return <div className="compare-row"><strong className={aWins ? 'winner' : ''}>{a}</strong><span>{label}</span><strong className={bWins ? 'winner' : ''}>{b}</strong></div>
@@ -466,7 +524,7 @@ function normalizePlayerGroups(team, season, payload) {
   const past = usesArchiveData(team, season)
   if (team.sport === 'baseball') return mlbPlayerStats(payload, team.mlbId)
   if (team.sport === 'hockey' && past) return nhlPlayerStats(payload)
-  if (team.sport === 'football' && past) return nflPlayerStats(payload, team.abbr)
+  if (team.sport === 'football') return nflPlayerStats(payload, team.abbr)
   if (team.sport === 'basketball' && past) return nbaPlayerStats(payload)
   return espnPlayerStats(payload)
 }
@@ -488,10 +546,10 @@ function seasonMetrics(games) {
   return { record, scored, allowed, streak: longestWinStreak(games), biggest: wins.length ? Math.max(...wins.map(margin)) : 0 }
 }
 
-function pct(record) { return record.played ? (record.w / record.played).toFixed(3).replace(/^0/, '') : '—' }
+function pct(record) { return record.played ? ((record.w + record.t / 2) / record.played).toFixed(3).replace(/^0/, '') : '—' }
 
 function seasonSummary(team, season, record, postseason, streak) {
-  if (!record.played) return 'This season is waiting for its first completed chapter.'
+  if (!record.played) return 'No completed regular-season games are available for this year.'
   const title = ARCHIVE[team.key].championships.includes(Number(season))
   const wins = `${record.w} ${record.w === 1 ? 'win' : 'wins'}`
   const losses = `${record.l} ${record.l === 1 ? 'loss' : 'losses'}`

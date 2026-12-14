@@ -288,6 +288,11 @@ test('football team totals can be derived from the verified schedule', () => {
   assert.equal(categories[1].stats.find((item) => item.key === 'pointDifferential').value, '22')
 })
 
+test('NFL win percentage awards a half win for a tie', () => {
+  const stats = footballStatsFromGames([{ completed: true, result: 'T', ourScore: 14, theirScore: 14 }])
+  assert.equal(stats.categories[0].stats.find(item => item.name === 'winPercent').displayValue, '.500')
+})
+
 test('verified historical NFL schedules pass through without ESPN renormalization', () => {
   const games = Array.from({ length: 16 }, (_, index) => ({
     id: `archive-${index}`,

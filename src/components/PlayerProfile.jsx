@@ -39,6 +39,7 @@ const initials = (name) =>
 
 export function PlayerProfile({ team, season, player, bio, groups, career = [], onClose }) {
   const [showCareer, setShowCareer] = useState(false)
+  const [imageError, setImageError] = useState(false)
   const lines = playerStatLines(groups, player)
   const details = [
     bio?.positionName ?? bio?.position ?? player.position,
@@ -54,13 +55,13 @@ export function PlayerProfile({ team, season, player, bio, groups, career = [], 
       <div className="profile-stripe">Chicago Sports player file · {seasonLabel(team, season)}</div>
       <div className="profile-head">
         <div className="profile-portrait">
-          {bio?.headshot ? <img src={bio.headshot} alt="" /> : <span>{initials(player.name)}</span>}
+          {bio?.headshot && !imageError ? <img src={bio.headshot} alt="" onError={() => setImageError(true)} /> : <span>{initials(player.name)}</span>}
         </div>
         <div className="profile-title">
           <span>{team.name} · {team.leagueLabel}</span>
           <h3>{player.name}</h3>
           <p>
-            {bio?.jersey || player.jersey ? <strong>#{bio?.jersey ?? player.jersey}</strong> : null}
+            {bio?.jersey != null || player.jersey != null ? <strong>#{bio?.jersey ?? player.jersey}</strong> : null}
             {details.length ? ` ${details.join(' · ')}` : ` ${player.position ?? 'Player'}`}
           </p>
         </div>
@@ -98,7 +99,7 @@ export function PlayerProfile({ team, season, player, bio, groups, career = [], 
         {showCareer ? (
           career.length ? (
             <div className="career-seasons">
-              <p>Coverage reflects saved, verified season files—not a claim of complete franchise service.</p>
+              <p>This file covers the Chicago seasons available in the saved archive.</p>
               {career.map((entry) => (
                 <article key={entry.season}>
                   <h4>{entry.label}</h4>

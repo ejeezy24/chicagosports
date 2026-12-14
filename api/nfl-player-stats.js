@@ -2,6 +2,7 @@
 // the browser never has to follow GitHub's cross-origin release redirect, then
 // return only the Bears rows and the columns the tables actually render.
 
+import { loadFootballWeeks } from '../src/nflWeekly.js'
 import { parseCsv } from '../src/players.js'
 
 const SOURCE =
@@ -69,6 +70,13 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (searchParams.get('weekly') === '1') {
+      const result = await loadFootballWeeks(team, season)
+      res.statusCode = 200
+      res.setHeader('Content-Type', 'application/json')
+      res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=21600')
+      return res.end(JSON.stringify(result))
+    }
     const upstream = await fetch(`${SOURCE}/stats_player_reg_${season}.csv`, {
       redirect: 'follow',
     })

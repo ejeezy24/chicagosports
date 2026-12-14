@@ -1,7 +1,8 @@
 import { Fragment, memo, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarDays, CalendarPlus, ChevronDown, Image, RotateCcw, SlidersHorizontal, Ticket } from 'lucide-react'
 import { getSchedule, getScoreboard } from '../api.js'
 import { scheduleEvents, recordFromGames, scoreboardScores, withLiveScores } from '../espn.js'
-import { formatDate, formatTime, isSameDay } from '../format.js'
+import { formatDate, formatTime, isSameDay, monthKey } from '../format.js'
 import { currentSeasonFor, seasonLabel } from '../seasons.js'
 import { useAsync } from '../useAsync.js'
 import { useLivePoll } from '../useLivePoll.js'
@@ -9,7 +10,7 @@ import { calendarSchedule, downloadCalendar, downloadSchedule, groupedMonths, in
 import { gameLink } from '../urlState.js'
 import { copyText } from '../share.js'
 import { useFan, SpoilerGate } from '../FanContext.jsx'
-import { filterGames, gameKey } from '../fan.js'
+import { filterGames, gameKey, seasonSummary } from '../fan.js'
 import { isPartialSchedule } from '../coverage.js'
 import { calendarGames, downloadCalendar as exportCalendar } from '../calendar.js'
 import { useGameStart } from '../useSchedule.js'
@@ -21,8 +22,11 @@ import { LiveGameCenter } from './LiveGameCenter.jsx'
 import { Venue } from './Venue.jsx'
 import { GamePoster } from './GamePoster.jsx'
 import { VideoLinks } from './VideoLinks.jsx'
+import { ScheduleMargins } from './ScheduleMargins.jsx'
+import '../schedule-view.css'
 
 export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId, onGameChange }) {
+  const { spoiler } = useFan()
   // A current-season visitor normally wants the latest result or next fixture,
   // not an October game at the bottom of a long list. Older seasons remain a
   // chronological archive by default.
@@ -101,14 +105,20 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
   })
 
   const types = team.seasonTypes
-  const hasToday = withScores.some((game) => isSameDay(game.date))
-  const jumpToToday = () => {
-    document.querySelector('.game.today')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const today = games.find(game => isSameDay(game.date))
+  const jumpToGame = game => {
+    setOpenMonths(current => new Set([...current, monthKey(game.date)]))
+    requestAnimationFrame(() => {
+      const row = document.getElementById('fixture-' + gameKey(team, game))
+      row?.focus({ preventScroll: true })
+      row?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+    })
   }
 
   return (
+    <div className="schedule-view">
     <Panel
-      title={`${seasonLabel(team, season)} schedule`}
+      title={<><CalendarDays aria-hidden="true" />{seasonLabel(team, season)} schedule</>}
       aside={
         <div className="panel-controls">
           {hasUpcomingCalendar ? (
@@ -117,11 +127,11 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
               aria-label={`Add ${team.name} upcoming schedule to calendar`}
               onClick={() => downloadSchedule(withScores, team)}
             >
-              ＋ Calendar
+              <CalendarPlus size={17} aria-hidden="true" /> Calendar
             </button>
           ) : null}
-          {hasToday ? (
-            <button className="order-toggle" onClick={jumpToToday}>
+          {today ? (
+            <button className="order-toggle" onClick={() => jumpToGame(today)}>
               Today
             </button>
           ) : null}
@@ -131,7 +141,7 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
             aria-pressed={newestFirst}
             title={newestFirst ? 'Showing most recent first' : 'Showing oldest first'}
           >
-            <span aria-hidden="true">{newestFirst ? '▼' : '▲'}</span>
+            {newestFirst ? <ArrowDownWideNarrow size={17} /> : <ArrowUpNarrowWide size={17} />}
             {newestFirst ? 'Newest' : 'Oldest'}
           </button>
           <div className="segmented">
@@ -156,30 +166,22 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
       >
         {() => {
           const record = recordFromGames(games)
-          const scored = games.reduce(
-            (acc, g) => {
-              const us = Number(g.ourScore)
-              const them = Number(g.theirScore)
-              if (g.completed && Number.isFinite(us) && Number.isFinite(them)) {
-                acc.for += us
-                acc.against += them
-              }
-              return acc
-            },
-            { for: 0, against: 0 },
-          )
+          const totals = seasonSummary(games)
 
           return (
             <>
               <details className="schedule-tools-disclosure">
-                <summary>Filters &amp; calendar{activeFilterCount(filters) ? <span className="filter-count">{activeFilterCount(filters)} active</span> : null}</summary>
+                <summary>
+                  <SlidersHorizontal size={16} aria-hidden="true" />Filters &amp; calendar
+                  {activeFilterCount(filters) ? <span className="filter-count">{activeFilterCount(filters)} active</span> : null}
+                  <span className="schedule-count" role="status">{games.length} of {withScores.length} games</span>
+                </summary>
                 <ScheduleFilters games={withScores} filters={filters} setFilters={setFilters} />
                 <div className="schedule-export-tools">
                   <button className="pixel-button" disabled={!exportable.length} onClick={() => exportCalendar(team, filtered)}>Export {exportable.length} to calendar</button>
-                  <details className="schedule-calendar-help"><summary>Calendar export details</summary><p className="micro-note">Calendar downloads include known start times; TBD, postponed and cancelled games are omitted. Downloads do not update automatically.</p></details>
+                  <details className="schedule-calendar-help"><summary>Calendar export details</summary><p className="micro-note">Downloads include known start times and omit postponed or cancelled games. They do not update automatically.</p></details>
                 </div>
               </details>
-              <div className="list-toolbar"><span role="status">{games.length} of {withScores.length} games</span></div>
               {!games.length ? <div className="state">No games match these filters. Try another opponent or clear the filters.</div> : null}
               {partial ? <p className="note">Partial archive: season totals are unavailable.</p> : null}
               {state.data?.source ? (
@@ -187,7 +189,9 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
                   Verified historical scores from <a href={state.data.sourceUrl} target="_blank" rel="noreferrer">{state.data.source}</a>. ESPN remains the source for current schedules and game files.
                 </div>
               ) : null}
-              <SpoilerGate scope={`summary:${team.key}:${season}:${seasonType}`} label="season totals"><div className="summary">
+              <SpoilerGate scope={`summary:${team.key}:${season}:${seasonType}`} label="season totals">
+              <div className="fixture-recap">
+              <div className="summary">
                 <div>
                   <span>Record</span>
                   <strong>{!partial && record.played ? record.text : '—'}</strong>
@@ -198,13 +202,16 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
                 </div>
                 <div>
                   <span>Scored</span>
-                  <strong>{!partial && record.played ? scored.for : '—'}</strong>
+                  <strong>{!partial && totals.played ? totals.scored : '—'}</strong>
                 </div>
                 <div>
                   <span>Allowed</span>
-                  <strong>{!partial && record.played ? scored.against : '—'}</strong>
+                  <strong>{!partial && totals.played ? totals.allowed : '—'}</strong>
                 </div>
-              </div></SpoilerGate>
+              </div>
+              {!spoiler && <ScheduleMargins games={filtered} onJump={jumpToGame} />}
+              </div>
+              </SpoilerGate>
 
               {monthGroups.map((group) => {
                 const open = openMonths.has(group.label)
@@ -213,7 +220,7 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
                   <section className="month-group" key={group.label}>
                     <button className="month month-toggle" aria-expanded={open} aria-controls={groupId} onClick={() => toggleMonth(group.label)}>
                       <span>{group.label}</span>
-                      <span>{group.games.length} games {open ? '−' : '+'}</span>
+                      <span>{group.games.length} {group.games.length === 1 ? 'game' : 'games'} <ChevronDown aria-hidden="true" size={18} /></span>
                     </button>
                     <div id={groupId} hidden={!open}>
                       {open ? group.games.map((g) => (
@@ -228,6 +235,7 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
         }}
       </Async>
     </Panel>
+    </div>
   )
 }
 
@@ -284,7 +292,7 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
 
   return (
     <>
-    <div ref={rowRef} className={`game${isSameDay(game.date) ? ' today' : ''}${open ? ' is-open' : ''}`}>
+    <div id={'fixture-' + ticketKey} tabIndex={-1} ref={rowRef} className={`game${isSameDay(game.date) ? ' today' : ''}${open ? ' is-open' : ''}`}>
       <div className="g-date">
         {formatDate(game.date)}
         <small>{game.completed ? 'Final' : game.timeTbd ? 'Time TBD' : formatTime(game.date)}</small>
@@ -357,7 +365,7 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
           aria-controls={panelId}
           onClick={() => { if (!open) fan.reveal(ticketKey); onGameChange(open ? null : String(game.id)) }}
         >
-          <span aria-hidden="true">{open ? '−' : '+'}</span>
+          <ChevronDown size={20} aria-hidden="true" />
           <span className="sr-only">
             {open ? 'Hide' : 'Show'} {hasBoxscore ? 'boxscore' : 'game preview'} for {game.home ? 'vs' : '@'} {game.opponent.name}
           </span>
@@ -367,9 +375,13 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
       )}
     </div>
 
-    <div className="game-actions schedule-ticket-actions"><button className="text-button" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>{fan.tickets[ticketKey] ? '★ Edit ticket' : '+ Collect ticket'}</button>
-      <button className="text-button" onClick={() => setPoster(true)}>Make poster</button>
-      {game.completed && hasBoxscore ? <button className="text-button" onClick={() => setReplaying(true)}>Relive game</button> : null}
+    <div className="game-actions schedule-ticket-actions">
+      <button className="text-button" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>
+        <Ticket size={15} aria-hidden="true" />
+        {fan.tickets[ticketKey] ? '★ Edit ticket' : <><span className="sr-only">+ </span>Collect ticket</>}
+      </button>
+      <button className="text-button" onClick={() => setPoster(true)}><Image size={15} aria-hidden="true" />Make poster</button>
+      {game.completed && hasBoxscore ? <button className="text-button" onClick={() => setReplaying(true)}><RotateCcw size={15} aria-hidden="true" />Relive game</button> : null}
       <VideoLinks team={team} game={game} />
     </div>
     {poster ? <GamePoster team={team} game={game} onClose={() => setPoster(false)} /> : null}

@@ -221,7 +221,7 @@ export function footballStatsFromGames(games) {
           stat('wins', 'Wins', String(record.w)),
           stat('losses', 'Losses', String(record.l)),
           stat('ties', 'Ties', String(record.t)),
-          stat('winPercent', 'Win Percentage', record.played ? (record.w / record.played).toFixed(3).replace(/^0/, '') : '—'),
+          stat('winPercent', 'Win Percentage', record.played ? ((record.w + record.t / 2) / record.played).toFixed(3).replace(/^0/, '') : '—'),
         ],
       },
       {

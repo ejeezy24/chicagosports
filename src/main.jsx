@@ -22,6 +22,7 @@ import './city-scoreboard.css'
 import './shell-layout.css'
 import './team-theme.css'
 import './overview.css'
+import './city-tabs.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

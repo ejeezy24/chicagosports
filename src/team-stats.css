@@ -1,4 +1,25 @@
 .team-statistics { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat-explorer { margin-bottom: var(--grid-gap); }
+.stat-method { margin: 0; padding: 12px 20px; color: var(--secondary); border-bottom: var(--card-border); }
+.team-statistics .stat-method { font-size: 12px; }
+.stat-breakdown { display: flex; flex-direction: column; }
+.stat-breakdown .analytics-head { min-height: 34px; }
+.stat-breakdown .key-square, .breakdown-track i { background: var(--club); }
+.stat-breakdown .plot-key span:nth-child(2) i, .breakdown-track i:nth-child(2) { background: var(--other); }
+.stat-breakdown .plot-key span:nth-child(3) i, .breakdown-track i:nth-child(3) { background: #9facbf; }
+.breakdown-rows { display: grid; flex: 1; align-items: center; gap: 12px; margin: 18px 0 10px; }
+.breakdown-rows > div > div { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 550; }
+.breakdown-rows > div > .breakdown-track { height: 11px; margin-top: 8px; overflow: hidden; background: #e4ebf4; border-radius: 4px; gap: 0; }
+.breakdown-track i:first-child { border-right: 2px solid white; }
+.breakdown-rows b { white-space: pre; }
+@media (prefers-reduced-motion: no-preference) {
+  .breakdown-rows[data-entered=true] .breakdown-track { animation: rank-fill .6s cubic-bezier(.2,.8,.2,1) var(--delay) backwards; }
+}
+@media (max-width: 550px) {
+  .stat-explorer .compare-tools { gap: 6px; }
+  .stat-explorer .chart-select { padding-inline: 5px; gap: 4px; font-size: 11px; }
+  .breakdown-rows > div > div { font-size: 12px; }
+}
 .team-statistics .panel, .team-ranks {
   border: var(--card-border); border-radius: 14px;
   background: #fff; box-shadow: var(--card-shadow);
