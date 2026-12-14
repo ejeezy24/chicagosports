@@ -72,7 +72,7 @@
 .pi-game-plot * { pointer-events: none; }
 .pi-game-plot:focus-visible { outline-offset: 6px; }
 .pi-tick, .pi-mean { position: absolute; width: 100%; border-top: 1px dashed #d2ddeb; }
-.pi-mean { border-top: 2px dashed var(--rival); opacity: .8; z-index: 1; }
+.pi-mean { border-top: 2px dashed var(--rival); opacity: .8; z-index: 0; }
 .pi-tick > span, .pi-tick-x { position: absolute; font-size: 11px; line-height: 1; font-weight: 520; color: var(--muted); white-space: nowrap; }
 .pi-tick > span { right: calc(100% + 11px); transform: translateY(-50%); }
 .pi-tick-x { transform: translateX(-50%); top: calc(100% + 12px); }
@@ -219,7 +219,7 @@
   .pi-hero .pi-name[data-long=true] { font-size: 6.6cqi; }
   .pi-hero .pi-caption > span { font-size: 9px; }
   .pi-ranking button { padding-inline: 2px; }
-  .pi-tick-x:nth-of-type(even):not(:last-child) { display: none; }
+  .pi-tick-x[data-skip=true]:not(:last-child) { display: none; }
   .pi .analytics-head h3 { font-size: 15px; }
   .pi-actions { flex-wrap: wrap; }
 }
@@ -268,4 +268,75 @@
   .pi-track-plot:has(button:nth-of-type(12)) button:nth-of-type(even) span { display: none; }
   .pi-track-plot button span { font-size: 10px; }
   .pi-track-plot i { width: 36%; }
+}
+
+/* Game log — keep the control positions and scale identical in either view. */
+.pi-row .pi-chart { container-type: inline-size; }
+.pi-chart-title, .pi-view, .pi-view button { display: flex; align-items: center; }
+.pi-chart-title { gap: 18px; }
+.pi-view { padding: 3px; border-radius: 9px; background: #edf2fa; gap: 2px; }
+.pi-view button {
+  border: 0; background: none; color: #405673; border-radius: 6px; gap: 6px; padding: 0 10px;
+  font-size: 12px; font-weight: 620; height: 29px;
+}
+.pi-view button[aria-pressed="true"] { background: white; box-shadow: 0 1px 5px #0c2a491e; color: #194fb5; }
+.pi-view button:hover { color: var(--blue); }
+.pi-chart .pi-actions { max-width: 100%; }
+.pi-chart .pi-actions .chart-select:last-child { flex-shrink: 0; }
+.pi-chart .pi-chart-read { font-variant-numeric: tabular-nums; }
+.pi-value {
+  position: absolute; transform: translate(-50%,calc(-100% - 13px)); padding: 4px 7px;
+  font-size: 12px; border-radius: 5px; background: #0e2857; color: white; line-height: 1.1;
+  font-weight: 720; box-shadow: 0 1px 6px #0b1c3438;
+}
+.pi-value[data-low=true] { transform: translate(-50%,13px); }
+.pi-row .pi-chart[data-shader=true] {
+  --muted: #a8beda; --rival: #ff9050;
+  background: radial-gradient(ellipse at 72% 120%, #122c56 0, transparent 74%), linear-gradient(115deg,#0b203f,#06152e 78%);
+  border-color: #172f51; color: white;
+}
+.pi-chart[data-shader=true] .analytics-head h3 { color: white; }
+.pi-chart[data-shader=true] .analytics-head h3 svg { color: #5fefff; }
+.pi-chart[data-shader=true] .pi-view { background: #04122ab0; box-shadow: inset 0 0 0 1px #accfff2b; }
+.pi-chart[data-shader=true] .pi-view button { color: #b3c6e1; }
+.pi-chart[data-shader=true] .pi-view button:hover { color: white; background: #2d4e79; }
+.pi-chart[data-shader=true] .pi-view button[aria-pressed=true] {
+  color: #a4faff; background: #10425c; box-shadow: inset 0 0 0 1px #45daf05c;
+}
+.pi-chart[data-shader=true] .chart-select { border-color: #354c6c; background: #152b4b; color: #eff7ff; }
+.pi-chart[data-shader=true] .chart-select:hover { border-color: #70cce5; }
+.pi-chart[data-shader=true] .chart-select svg { color: #b6c6dc; }
+.pi-chart[data-shader=true] .chart-select select { color-scheme: dark; }
+.pi-chart[data-shader=true] .pi-chart-read b { color: #86f4ff; }
+.pi-chart[data-shader=true] .pi-chart-read span { color: #dae6fb; }
+.pi-chart-read small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.pi-chart[data-shader=true] .pi-mean { opacity: .96; }
+.pi-chart[data-shader=true] .pi-tick { border-color: #89b8ec3d; }
+.pi-chart[data-shader=true] .pi-tick-x[data-current=true] { color: white; font-weight: 750; }
+.pi-chart[data-shader=true] .pi-trace { color: #71faff; }
+.pi-chart[data-shader=true] .pi-trace svg { filter: drop-shadow(0 0 5px #00d5ff92); }
+.pi-trace canvas[data-ready=true] + svg { display: none; }
+.pi-chart[data-shader=true] .pi-trace i { background: #102f57; border-color: #c0faff; box-shadow: 0 0 7px #45dfff; }
+.pi-chart[data-shader=true] .pi-trace .pi-active {
+  width: 13px; height: 13px; background: white; border: 3px solid #22dff1;
+  box-shadow: 0 0 0 6px #5bfff633, 0 0 16px 4px #20e0ff91;
+}
+.pi-chart[data-shader=true] .pi-cursor { border-color: #99f5ffb3; }
+.pi-chart[data-shader=true] .pi-value { background: #cdffff; color: #08192f; }
+@container (max-width: 530px) {
+  .pi-chart-read small { display: none; }
+  .pi-chart-title { width: 100%; justify-content: space-between; gap: 4px; }
+  .pi-chart .pi-actions { width: 100%; flex-wrap: nowrap; }
+  .pi-chart .pi-actions .chart-select { flex: 1 1 auto; justify-content: space-between; }
+  .pi-chart .pi-actions .chart-select:last-child { flex: 0 0 auto; }
+  .pi-chart .pi-chart-read { font-size: 12px; gap: 6px 10px; }
+  .pi-view button { font-size: 11px; padding-inline: 8px; gap: 4px; }
+}
+@container (max-width: 310px) {
+  .pi-chart .pi-chart-read { font-size: 11px; }
+  .pi-view button { padding-inline: 6px; }
+}
+@media print {
+  .pi-trace canvas[data-ready=true] + svg { display: block; }
+  .pi-trace canvas { display: none; }
 }

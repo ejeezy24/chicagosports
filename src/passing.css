@@ -2,6 +2,7 @@
   display: flex; flex-direction: column; font-variant-numeric: tabular-nums; padding-bottom: 16px;
   --field: #0d2f47; --pass-muted: #506179;
 }
+.pass-card { container: pass-panel / inline-size; }
 .pass-card .analytics-head { gap: 10px; flex-wrap: wrap; }
 .pass-toggle { display: flex; margin-left: auto; padding: 3px; background: #edf1f8; border-radius: 8px; }
 .pass-toggle button { padding: 0 10px; font-size: 12px; font-weight: 600; border: 0; border-radius: 6px; height: 28px; color: #53657e; background: none; }
@@ -64,6 +65,77 @@
 .zone-grid button[aria-pressed=true] { box-shadow: inset 0 0 0 2px white; }
 .zone-grid button span { position: absolute; inset: 50% 100% auto auto; transform: translateY(-50%); width: var(--edge); font-size: 11px; color: white; }
 .zone-grid button small { display: block; margin-top: 2px; font-size: 11px; }
+.density-key span:nth-child(2) { gap: 8px; font-weight: 650; }
+.density-key i { width: clamp(56px, 23cqi, 150px); height: 9px; border-radius: 3px; }
+.density-key span:last-child { margin-left: auto; }
+.density-field {
+  --edge: 43px;
+  flex: 1;
+  min-height: 288px;
+  background: #081834;
+  isolation: isolate;
+  border-radius: 10px;
+  position: relative;
+  color: white;
+}
+.density-map { position: absolute; inset: 32px var(--edge) 13px; }
+.density-axis {
+  position: absolute; inset: 32px 0 13px auto; writing-mode: vertical-rl;
+  text-align: center; line-height: var(--edge); color: #c1d8ed;
+  text-transform: uppercase; font-size: 10px; letter-spacing: .15em; font-weight: 650;
+}
+.density-backdrop, .density-map .density-gl, .density-grid { position: absolute; width: 100%; height: 100%; inset: 0; }
+.density-map .density-gl, .density-backdrop { border-radius: 6px; pointer-events: none; }
+.density-gl[data-ready=true] + .density-backdrop { display: none; }
+.density-grid {
+  display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr);
+  border-radius: 6px; box-shadow: inset 0 0 0 1px #cdeeff3b;
+}
+.density-grid button {
+  position: relative; background: none; padding: 0; color: white;
+  display: grid; place-items: center; border: none; touch-action: manipulation; cursor: crosshair;
+}
+.density-grid button:nth-child(n + 4) { border-top: 1px dashed #daf7ff5e; }
+.density-grid button:nth-child(n + 10) { border-top: 1px solid #d9f5ff96; }
+.density-grid button:not(:nth-child(3n + 1)) { border-left: 1px dashed #daf7ff5e; }
+.density-grid button:focus-visible { outline: 2px solid white; outline-offset: -3px; border-radius: 6px; }
+.density-grid button > span {
+  position: absolute; right: 100%; width: var(--edge); font-size: 11px; font-weight: 650; color: #deedff;
+}
+.density-grid b {
+  display: grid; place-items: center; font-weight: 700; font-size: 15px;
+  height: 31px; aspect-ratio: 1; border-radius: 50%; background: #041533d9;
+  box-shadow: inset 0 0 0 1px #d7fcff77, 0 2px 7px #05112c33;
+}
+.density-grid b[data-empty=true] { background: #0b1c3f6b; color: #c8d9eb; }
+.density-grid [aria-pressed=true] b {
+  color: #061836; background: white;
+  box-shadow: 0 0 0 2px #08183488, 0 0 0 3px white, 0 0 14px #09204099;
+}
+.density-readout > div:last-child { text-align: right; flex: none; }
+.density-readout > div:last-child b { line-height: 1.12; font-size: 21px; letter-spacing: -.03em; }
+.density-readout > div:last-child span { font-size: 11px; }
+@container pass-panel (max-width: 570px) {
+  .pass-toggle { order: 3; width: 100%; margin: 4px 0 0; }
+  .pass-toggle button { flex: 1; }
+}
+@container pass-panel (max-width: 390px) {
+  .density-field { --edge: 32px; }
+  .density-grid button > span { font-size: 9px; }
+  .density-grid b { height: 27px; font-size: 13px; }
+  .density-key { font-size: 10px; gap: 6px; }
+  .density-key span:nth-child(2) { gap: 4px; }
+  .throw-details.density-readout { align-items: center; flex-direction: row; gap: 10px; }
+  .density-readout > div:last-child b { font-size: 17px; }
+  .density-readout > div:last-child span { font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .density-field[data-entered=true] b { animation: pop-pass .36s ease-out calc(var(--step) * 29ms) backwards; }
+}
+@media print {
+  .density-gl { display: none; }
+  .density-gl[data-ready=true] + .density-backdrop { display: block; }
+}
 .qb-card a, .qb-notes summary { color: #155bd7; cursor: pointer; font-size: 12px; font-weight: 580; text-decoration: none; }
 .qb-card a:hover, .qb-notes summary:hover { text-decoration: underline; }
 .qb-player { display: flex; align-items: center; gap: 12px; margin: 16px 0; }

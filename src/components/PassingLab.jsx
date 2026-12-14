@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Pause, Play } from 'lucide-react'
 import { ChartSurface } from './AnalyticsCharts.jsx'
+import { PassDensity } from './PassDensity.jsx'
 import { layoutThrows, lanes, results, zoneTotals } from '../passingStats.js'
 import passing from '../passing.json'
 import '../passing.css'
@@ -192,7 +193,7 @@ function Tracking({ qb, weeks, season, select }) {
 
 export default function PassingLab({ games, season }) {
   const [selection, select] = useState('')
-  const [zones, setZones] = useState(false)
+  const [view, setView] = useState('Throws')
   const schedule = new Map(games.map(g => [String(g.id), g]))
   const weeks = (passing.seasons[season] ?? []).filter(q => schedule.has(q.id))
   const qb = weeks.find(q => keyOf(q) === selection) ?? weeks[0]
@@ -202,9 +203,9 @@ export default function PassingLab({ games, season }) {
     <section className="analytics-card chart-card pass-card">
       <div className="analytics-head">
         <h3><Crosshair />Passing chart</h3>
-        <div className="pass-toggle">
-          <button aria-pressed={!zones} onClick={() => setZones(false)}>Throws</button>
-          <button aria-pressed={zones} onClick={() => setZones(true)}>Zones</button>
+        <div className="pass-toggle" role="group" aria-label="Passing chart view">
+          {['Throws', 'Zones', 'Density'].map(label =>
+            <button key={label} aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}
         </div>
         <label className="chart-select">
           {matchup(qb)} · {qb.name.split(' ').at(-1)}<ChevronDown size={15} />
@@ -213,8 +214,9 @@ export default function PassingLab({ games, season }) {
           </select>
         </label>
       </div>
-      {zones ? <Zones throws={qb.throws} key={keyOf(qb)} />
-        : <ThrowMap attempts={qb.attempts} throws={qb.throws} key={keyOf(qb)} />}
+      {view === 'Throws' && <ThrowMap attempts={qb.attempts} throws={qb.throws} key={keyOf(qb)} />}
+      {view === 'Zones' && <Zones throws={qb.throws} key={keyOf(qb)} />}
+      {view === 'Density' && <PassDensity throws={qb.throws} total={qb.attempts} key={keyOf(qb)} />}
     </section>
     <Tracking qb={qb} weeks={weeks} season={season} select={select} />
   </>

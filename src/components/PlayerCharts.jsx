@@ -1,8 +1,10 @@
 import { useId, useState } from 'react'
-import { Activity, ChartNoAxesColumn, ChevronDown, ChevronRight, Radar } from 'lucide-react'
+import { Activity, ChartLine, ChartNoAxesColumn, ChevronDown, ChevronRight, Radar, Waves } from 'lucide-react'
 import { getPlayerLog } from '../api.js'
 import { useAsync } from '../useAsync.js'
 import { metricName, parsePlayerLog, statNumber, sortPlayers } from '../playerInsights.js'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import wave from './gameWave.frag?raw'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 
 const percentage = x => x * 100 + '%'
@@ -36,7 +38,7 @@ function chartScale(values) {
   }
 }
 
-function GamePlot({ rows, stat, label }) {
+function GamePlot({ rows, stat, label, shader }) {
   const id = useId()
   const [aim, setAim] = useState(null)
   const last = rows.length - 1
@@ -44,13 +46,17 @@ function GamePlot({ rows, stat, label }) {
   const values = rows.map(row => row.stats[stat])
   const avg = values.reduce((sum, value) => sum + value, 0) / rows.length
   const { ticks, y } = chartScale(values)
-  const x = i => last ? i / last : .5
+  const dense = shader && rows.length >= 32
+  const x = i => dense ? (i + .5) / rows.length : last ? i / last : .5
+  const heights = Float32Array.from(values, n => 1 - y(n))
   const points = values.map((val, i) => x(i) * 1000 + ',' + y(val) * 200)
   const visible = new Set(Array.from({ length: Math.min(6, rows.length) }, (_, i) =>
     Math.round(i * last / Math.min(5, last || 1))))
   function locate(e) {
     const box = e.currentTarget.getBoundingClientRect()
-    setAim(Math.min(last, Math.max(0, Math.round((e.clientX - box.left) / box.width * last))))
+    const position = (e.clientX - box.left) / box.width
+    const game = dense ? Math.floor(position * rows.length) : Math.round(position * last)
+    setAim(Math.min(last, Math.max(0, game)))
   }
   function seek(e) {
     const keys = { Home: 0, End: last, ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1 }
@@ -63,36 +69,53 @@ function GamePlot({ rows, stat, label }) {
   const display = values[index] === 1 ? unit.replace(/s$/, '') : unit
   const text = rows[index].title + ' · ' + format(values[index]) + ' ' + display
   return <>
-    <div className="pi-chart-read"><b>{text}</b><span><i />Avg {format(+avg.toFixed(1))}</span></div>
+    <div className="pi-chart-read">
+      <b>{text}</b>
+      <span><i />Avg {format(+avg.toFixed(1))}</span>
+      {shader && <small>{dense ? 'One bar per game' : rows.length + (last ? ' games' : ' game')}</small>}
+    </div>
     <ChartSurface className="pi-game-plot" tabIndex={0} role="slider" aria-label={label + ' by game'}
       aria-valuemin={1} aria-valuemax={rows.length} aria-valuenow={index + 1} aria-valuetext={text}
       onPointerMove={locate} onPointerDown={locate} onPointerLeave={e => { if (e.pointerType !== 'touch') setAim(null) }}
       onKeyDown={seek} onBlur={() => setAim(null)}>
       {ticks.map(t => <span className="pi-tick" key={t} style={{ top: percentage(y(t)) }}><span>{t}</span></span>)}
-      <div className="pi-mean" style={{ top: percentage(y(avg)) }} />
       <div className="pi-trace">
+        {shader && last > 0 && rows.length <= 192 && <ShaderCanvas fragment={wave} uniforms={{
+          uHeights: heights, uLast: last, uDense: Number(dense), uZero: 1 - y(0),
+          uFocus: [x(index), heights[index]], uInspect: Number(aim != null),
+        }} />}
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#1962f7" stopOpacity=".29" />
+              <stop offset="0%" stopColor={shader ? "#36d9fa" : "#1962f7"} stopOpacity={shader ? ".56" : ".29"} />
+              {shader && <stop offset="55%" stopColor="#3863ff" stopOpacity=".37" />}
               <stop offset="100%" stopColor="#1962f7" stopOpacity=".012" />
             </linearGradient>
           </defs>
-          {last > 0 && <>
-            <polygon points={[...points, '1000,200', '0,200'].join(' ')} fill={'url(#' + id + ')'} />
+          {dense && values.map((value, i) => <line key={i} x1={x(i) * 1000} x2={x(i) * 1000}
+            y1={y(0) * 200} y2={y(value) * 200} stroke={value < 0 ? '#ff9557' : '#3dd1f4'}
+            strokeWidth={800 / rows.length} />)}
+          {!dense && last > 0 && <>
+            <polygon points={[...points, '1000,' + y(0) * 200, '0,' + y(0) * 200].join(' ')} fill={'url(#' + id + ')'} />
             <polyline points={points.join(' ')} fill="none" strokeLinejoin="round" strokeLinecap="round" stroke="currentColor" strokeWidth="2.7" vectorEffect="non-scaling-stroke" />
           </>}
         </svg>
+        <div className="pi-mean" style={{ top: percentage(y(avg)) }} />
         {rows.length <= 24 && values.map((n, i) => <i key={i} style={{ left: percentage(x(i)), top: percentage(y(n)) }} />)}
         {aim != null && <span className="pi-cursor" style={{ left: percentage(x(index)) }} />}
+        {aim != null && <span className="pi-value" data-low={y(values[index]) < .25}
+          style={{ left: 'clamp(16px, ' + percentage(x(index)) + ', 100% - 16px)', top: percentage(y(values[index])) }}>
+          {format(values[index])}
+        </span>}
         <i className="pi-active" style={{ left: percentage(x(index)), top: percentage(y(values[index])) }} />
       </div>
-      {[...visible].map(i => <span key={i} className="pi-tick-x" style={{ left: percentage(x(i)) }}>{rows[i].label}</span>)}
+      {[...visible].map((i, slot) => <span key={i} className="pi-tick-x" data-current={i === index}
+        data-skip={visible.size > 4 && slot % 2 === 1} style={{ left: percentage(x(i)) }}>{rows[i].label}</span>)}
     </ChartSurface>
   </>
 }
 
-export function GameChart({ team, player, group, season, fallback }) {
+export function GameChart({ team, player, group, season, fallback, shader, setShader }) {
   const [selected, choose] = useState(null)
   const [count, setCount] = useState(team.league === 'mlb' ? 20 : 0)
   const state = useAsync(async () => {
@@ -105,9 +128,19 @@ export function GameChart({ team, player, group, season, fallback }) {
   const metric = options.includes(selected) ? selected : options[0]
   if (!metric && !state.loading) return fallback
   const rows = log.filter(row => row.stats[metric] != null).slice(-count)
-  return <section className="analytics-card pi-chart">
+  return <section className="analytics-card pi-chart" data-shader={shader}>
     <div className="analytics-head">
-      <h3><Activity />Game log</h3>
+      <div className="pi-chart-title">
+        <h3><Activity />Game log</h3>
+        {metric && <div className="pi-view" role="group" aria-label="Game log view">
+          <button aria-label="Shader view" title="Shader view" aria-pressed={shader} onClick={() => setShader(true)}>
+            <Waves size={16} /> Shader
+          </button>
+          <button aria-label="Line view" title="Line view" aria-pressed={!shader} onClick={() => setShader(false)}>
+            <ChartLine size={16} /> Line
+          </button>
+        </div>}
+      </div>
       {metric && <div className="pi-actions">
         <MetricPicker group={group} options={options} current={metric} label="Game log metric" change={choose} />
         {log.length > 5 && <Picker label="Game log range" value={count} onChange={v => setCount(+v)}
@@ -116,7 +149,7 @@ export function GameChart({ team, player, group, season, fallback }) {
         </Picker>}
       </div>}
     </div>
-    {rows.length ? <GamePlot key={[metric, count, player.id].join('-')} rows={rows} stat={metric} label={metricName(metric, group.name)} />
+    {rows.length ? <GamePlot key={[metric, count, player.id, rows.length].join('-')} rows={rows} stat={metric} shader={shader} label={metricName(metric, group.name)} />
       : <div className="skeleton pi-wait" aria-label="Loading game log" />}
   </section>
 }

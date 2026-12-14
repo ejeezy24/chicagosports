@@ -3,6 +3,7 @@ import { ChevronDown, Gauge } from 'lucide-react'
 import { bearsEfficiency } from '../bearsData.js'
 import { formatDate } from '../format.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
+import { QuarterMatrix } from './QuarterMatrix.jsx'
 import '../bears-efficiency.css'
 
 const stats = [
@@ -67,10 +68,10 @@ function QuarterScoring({ bears, opponents }) {
 }
 
 export function BearsEfficiency({ games }) {
-  const [id, setId] = useState('')
+  const [sample, setSample] = useState({ id: '' })
   const season = bearsEfficiency(games)
   if (!season) return null
-  const selected = season.games.find(row => String(row.game.id) === id)
+  const selected = season.games.find(row => String(row.game.id) === sample.id)
   const { bears, opponents } = selected ?? season
   const single = selected?.game
   return <section className="analytics-card chart-card bears-efficiency" aria-label="Bears efficiency comparison">
@@ -78,7 +79,7 @@ export function BearsEfficiency({ games }) {
       <h3><Gauge />Team efficiency</h3>
       <label className="chart-select">
         {single ? (single.week ? 'Wk ' + single.week : formatDate(single.date)) + ' · ' + single.opponent.abbr : 'Season totals'}<ChevronDown size={15} />
-        <select aria-label="Efficiency sample" value={single?.id ?? ''} onChange={event => setId(event.target.value)}>
+        <select aria-label="Efficiency sample" value={single?.id ?? ''} onChange={event => setSample({ id: event.target.value })}>
           <option value="">Season totals</option>
           {season.games.map(({ game }) => <option value={game.id} key={game.id}>
             {game.week ? 'Week ' + game.week : formatDate(game.date)} · {game.home || game.neutral ? 'vs' : '@'} {game.opponent.name}
@@ -95,5 +96,6 @@ export function BearsEfficiency({ games }) {
       <Comparison bears={bears} opponents={opponents} />
       <QuarterScoring bears={bears.quarters} opponents={opponents.quarters} />
     </ChartSurface>
+    <QuarterMatrix rows={season.games} sample={sample} onSelect={setSample} />
   </section>
 }

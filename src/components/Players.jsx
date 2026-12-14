@@ -68,6 +68,7 @@ function PlayerFile({ team, season, player, bio, groups, close }) {
 }
 
 function Directory({ team, season, focusName, data, groups, roster }) {
+  const [shader, setShader] = useState(true)
   const [selection, setSelection] = useState(() => {
     const result = focusName && directoryEntries(groups).find(({ row }) => samePlayer(row, { name: focusName }))
     return result ? { group: result.group.name, id: result.row.id, name: result.row.name } : {}
@@ -101,7 +102,7 @@ function Directory({ team, season, focusName, data, groups, roster }) {
     </div>
     <div className="pi-row">
       <Hero player={featured} group={group} team={team} bio={bio} season={season} onPick={pick} onFile={() => showFile(true)} />
-      <GameChart key={group.name + player.id} team={team} season={season} group={group} player={player}
+      <GameChart key={group.name + player.id} shader={shader} setShader={setShader} team={team} season={season} group={group} player={player}
         fallback={<RankChart group={group} player={player} />} />
     </div>
     {!single && <div className="pi-row pi-lower">

@@ -1,0 +1,70 @@
+.quarter-matrix {
+  margin-top: 20px; padding-top: 18px; border-top: var(--card-border);
+  min-width: 0; --quarter-height: 38px;
+}
+.quarter-title, .quarter-key, .quarter-inspect { display: flex; align-items: center; flex-wrap: wrap; }
+.quarter-title { justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.quarter-title h4 { margin: 0; font: 670 16px/1.35 var(--font-body); letter-spacing: -.025em; }
+.quarter-key { gap: 6px 16px; color: var(--secondary); font-size: 12px; }
+.quarter-key span { display: inline-flex; align-items: center; gap: 6px; }
+.quarter-key span::before {
+  content: ''; width: 10px; height: 10px; background: var(--chicago); border-radius: 3px;
+}
+.quarter-key span:nth-child(2)::before { background: #667892; }
+.quarter-key span:last-child::before { background: #2a79d8; }
+.quarter-board {
+  display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 5px; padding: 10px 13px 14px 8px;
+  background: radial-gradient(ellipse at 50% 0, #183859, transparent 85%), #0a1c34;
+  color: white; border-radius: 11px; --quarter-head: 42px;
+}
+.quarter-axis {
+  display: grid; grid-template-rows: repeat(var(--periods), var(--quarter-height));
+  margin-top: var(--quarter-head); align-items: center; text-align: center;
+}
+.quarter-axis b { font-size: 12px; font-weight: 640; color: #cbe1fa; }
+.quarter-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #6282a4 transparent; }
+.quarter-table { min-width: calc(var(--weeks) * 48px); max-width: calc(var(--weeks) * 96px); }
+.quarter-headings, .quarter-cells { display: grid; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
+.quarter-headings { height: var(--quarter-head); }
+.quarter-headings span {
+  display: grid; text-align: center; justify-items: center; align-content: start;
+  font-size: 10px; color: #b4cee9; line-height: 1.4; font-weight: 500;
+}
+.quarter-headings b { font-size: 12px; color: #fff; font-weight: 680; }
+.quarter-headings span[data-marked=true] b { color: #ffad75; }
+.quarter-cells { position: relative; grid-template-rows: repeat(var(--periods), var(--quarter-height)); }
+.quarter-cells .quarter-cell {
+  --rgb: #49627e; position: relative; padding: 0; margin: 2px; min-width: 0;
+  background: #263a52; background: color-mix(in srgb, var(--rgb) var(--tone), #102844);
+  font: 680 13px/1 var(--font-body); color: #fff; text-shadow: 0 1px 3px #001229a8;
+  box-shadow: none; border: none; border-radius: 6px; font-variant-numeric: tabular-nums;
+}
+.quarter-cells .quarter-cell[data-side=chi] { --rgb: #dd4e0e; }
+.quarter-cells .quarter-cell[data-side=opp] { --rgb: #217dd9; }
+.quarter-cells .quarter-gl[data-ready=true] ~ .quarter-cell { background: transparent; }
+.quarter-cells .quarter-cell[data-marked=true] { box-shadow: inset 0 0 0 1px #ffb07b; }
+.quarter-cells .quarter-cell:is(:hover,:focus-visible) { outline: 2px solid #fff; outline-offset: -2px; }
+.quarter-inspect { gap: 6px 10px; margin-top: 10px; font-size: 12px; line-height: 1.35; color: var(--secondary); }
+.quarter-inspect > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.quarter-inspect strong { font-size: 13px; color: var(--ink); font-weight: 670; }
+.quarter-inspect > button {
+  display: grid; place-items: center; border: var(--card-border); border-radius: 8px;
+  width: 35px; height: 35px; color: var(--ink); background: #f7f9fd;
+}
+.quarter-inspect > button:hover:enabled { color: var(--primary); border-color: var(--primary); }
+.quarter-inspect > span { margin-left: auto; }
+@media (max-width: 750px) {
+  .quarter-matrix { --quarter-height: 48px; }
+  .quarter-board { padding-inline: 3px 7px; gap: 2px; }
+  .quarter-key { gap: 4px 10px; font-size: 11px; }
+  .quarter-inspect > div { flex-direction: column; flex: 1; text-align: center; }
+  .quarter-inspect > button { width: 44px; height: 44px; }
+  .quarter-inspect > span { flex-basis: 100%; display: flex; justify-content: center; font-size: 11px; }
+  .quarter-inspect > span { min-height: 34px; align-items: center; }
+}
+@media (forced-colors: active), print {
+  .quarter-cells .quarter-gl { display: none; }
+  .quarter-cells .quarter-cell, .quarter-axis b, .quarter-headings b, .quarter-headings span {
+    color: CanvasText; background: Canvas; text-shadow: none;
+  }
+}
