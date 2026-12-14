@@ -14,6 +14,7 @@ import { useAsync } from '../useAsync.js'
 import { useSchedule } from '../useSchedule.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { ComparisonPlot } from './ComparisonPlot.jsx'
+import { TeamComparison } from './TeamComparison.jsx'
 import { Async, Panel } from './ui.jsx'
 import '../team-stats.css'
 
@@ -148,6 +149,9 @@ export function TeamStats({ team, season }) {
 
   return (
     <div className="team-statistics analytics compare-view" data-team={team.key}>
+      {isPartialSchedule(team, season) ?
+        <p className="compare-caption">Team comparison needs a complete regular-season schedule. This archive covers only part of the season.</p> :
+        <TeamComparison team={team} season={season} schedule={schedule.state} />}
       {stats && <div className="analytics-grid stat-explorer">
         <TeamTrend team={team} games={stats.games} efficiency={efficiency} />
         <Breakdown team={team} games={stats.games} efficiency={efficiency} />

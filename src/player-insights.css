@@ -81,7 +81,7 @@
 .pi-trace i { position: absolute; width: 8px; height: 8px; transform: translate(-50%,-50%); border: 2px solid currentColor; background: white; border-radius: 50%; }
 .pi-trace .pi-active { width: 12px; height: 12px; background: currentColor; border-color: white; box-shadow: 0 0 0 5px #276afa2a; }
 .pi-cursor { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #6f8bab; }
-.pi-ranks > div + div, .pi-ranking, .pi-compare-body { margin-block: 10px; flex: 1; }
+.pi-ranks > div + div, .pi-ranking { margin-block: 10px; flex: 1; }
 .pi-chart + .pi-leaders { margin-top: 0; }
 .pi-ranking, .pi-ranks > div + div { display: grid; }
 .pi-ranking button, .pi-rank { min-height: 38px; display: grid; grid-template-columns: 15px 40% 1fr 48px 14px; gap: 7px; align-items: center; padding: 4px 7px; text-align: left; background: none; color: var(--ink); border: 0; border-radius: 6px; font-size: 13px; }
@@ -98,22 +98,11 @@
 .pi-row .analytics-card > p, .pi-source { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 0; }
 .pi-source { flex-wrap: wrap; }
 .pi-source a { color: var(--primary); }
-.pi-compare-body { display: flex; gap: 4%; align-items: center; }
 .pi-radar { flex: none; width: 46%; }
 .pi-radar svg { width: 100%; display: block; max-height: 225px; overflow: visible; }
 .pi-radar text { font-size: 11px; font-weight: 660; fill: #465977; }
 .pi-shape { stroke: var(--rival); fill: var(--rival); transform-origin: center; }
 .pi-shape:last-child { stroke: var(--blue); fill: var(--blue); }
-.pi-versus { flex: 1; min-width: 0; }
-.pi-versus > div { display: flex; justify-content: space-between; border-top: var(--card-border); align-items: center; padding: 9px 0; gap: 7px; font-size: 13px; }
-.pi-versus > div:first-child { border: 0; font-size: 12px; }
-.pi-versus strong { width: 65px; }
-.pi-versus span { color: var(--muted); font-size: 12px; font-weight: 570; }
-.pi-versus b:first-child { color: var(--blue); }
-.pi-versus b:last-child { color: #c24508; }
-.pi-versus :is(b,strong):last-child { text-align: right; }
-.pi-versus b::before { content: ''; width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; background: currentColor; }
-
 .pi-table { overflow: hidden; }
 .pi-table .analytics-head { padding: 20px var(--inset); }
 .pi-table .analytics-head span { color: var(--muted); font-size: 13px; }
@@ -144,8 +133,6 @@
   .pi-game-plot:not([data-entered]) .pi-trace, .pi-radar:not([data-entered]) .pi-shape { opacity: 0; }
   .pi-game-plot[data-entered=true] .pi-trace { animation: pi-draw .86s cubic-bezier(.2,.5,.35,1) both; }
   .pi-ranking[data-entered=true] i i, .pi-ranks [data-entered=true] i i { animation: pi-grow .52s ease-out calc(var(--rank,0) * 55ms) backwards; }
-  .pi-radar[data-entered=true] .pi-shape { animation: pi-spread .67s cubic-bezier(.28,.89,.32,1.15) backwards; }
-  .pi-radar[data-entered=true] .pi-shape:last-child { animation-delay: .13s; }
   @keyframes pi-draw { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px); } }
   @keyframes pi-spread { from { scale: .1; opacity: .1; } }
   @keyframes pi-grow { from { transform: scaleX(0); } }
@@ -155,8 +142,6 @@
   .pi-categories button { font-size: 13px; padding-inline: 11px; }
   .pi .chart-select { font-size: 11px; gap: 6px; padding-inline: 7px; }
   .pi-ranking button { font-size: 12px; gap: 5px; }
-  .pi-compare-body { gap: 8px; }
-  .pi-versus strong { width: auto; min-width: 44px; }
 }
 @media(max-width: 910px) {
   .pi-row { grid-template-columns: 1fr 1.12fr; }
@@ -166,23 +151,17 @@
   .pi-kpis { padding: 13px 0; }
   .pi-ranking button { grid-template-columns: 12px 43% 1fr 43px; }
   .pi-ranking button svg { display: none; }
-  .pi-compare-body { flex-direction: column; }
-  .pi-radar { width: 200px; }
-  .pi-versus { width: 100%; }
-  .pi-versus > div { padding: 6px 0; }
   .pi-chart-read { font-size: 11px; }
   .pi-actions { gap: 5px; }
 }
 @media(max-width: 800px) {
   .pi-row { grid-template-columns: minmax(0,1fr); }
   .pi-toolbar { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
-  .pi-search { width: 100%; }
+  .pi-search { width: 100%; flex: 1; min-width: 0; }
   .pi-results { width: 100%; }
   .pi-search input { font-size: 16px; }
   .pi-categories { gap: 4px; }
   .pi-categories button { flex: 1; min-height: 39px; padding-inline: 11px; }
-  .pi-compare-body { flex-direction: row; }
-  .pi-radar { width: 46%; }
   .pi-identity { max-height: 214px; }
   .pi-portrait { right: -3%; width: 57%; }
   .pi-portrait img { object-fit: contain; object-position: bottom; }
@@ -200,9 +179,6 @@
   .pi-row > .analytics-card { padding-block: 15px; }
   .pi-portrait { width: 72%; height: 97%; right: -12%; }
   .pi-portrait img { object-fit: cover; object-position: center top; }
-  .pi-compare-body { flex-direction: column; }
-  .pi-radar { width: min(240px,88%); }
-  .pi-versus > div { padding: 8px 0; }
   .pi-game-plot { margin-left: 29px; }
   .pi-caption > span { font-size: 10px; }
   .pi-tick-x, .pi-tick > span { font-size: 10px; }

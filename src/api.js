@@ -8,6 +8,7 @@
 
 import { currentSeasonFor, seasonIsComplete } from './seasons.js'
 import { archiveFirst } from './archiveSnapshots.js'
+import { TEAMS } from './teams.js'
 
 const HOSTS = {
   site: { prefix: '/espn', direct: 'https://site.api.espn.com' },
@@ -24,6 +25,29 @@ const HOSTS = {
 
 /** The NHL keys a season by both of its years: 2015 -> '20142015'. */
 const nhlSeason = (season) => `${Number(season) - 1}${Number(season)}`
+// Earliest regular-season ending years under these specific NHL identifiers,
+// from /v1/club-stats-season/{abbr}. Relocated clubs use distinct feed codes.
+const nhlFrom = {
+  ANA: 1994, CAR: 1998, CBJ: 2001, CGY: 1981, COL: 1996, DAL: 1994, EDM: 1980,
+  FLA: 1994, MIN: 2001, NJD: 1983, NSH: 1999, NYI: 1973, OTT: 1993, SEA: 2022,
+  SJS: 1992, TBL: 1993, UTA: 2025, VGK: 2018, WPG: 2012, WSH: 1975,
+}
+const chicagoClub = team => TEAMS.some(home => home.key === team.key && home.league === team.league &&
+  String(home.espnId) === String(team.espnId))
+const nbaTeamId = team => team.nbaId ?? (chicagoClub(team) ? '1610612741' : null)
+
+// Only Chicago clubs have local archives. Never probe another club's files
+// on a network miss or send an unspecified opponent to a legacy Bulls route.
+function archivedFeed(team, season, kind, fallback) {
+  return chicagoClub(team) ? archiveFirst(team, season, kind, fallback) : fallback()
+}
+
+function nbaHistory(team, season, mode) {
+  const teamId = nbaTeamId(team)
+  // NBA Stats starts in 1996–97. The preceding Bulls title season is saved.
+  if (!teamId || (mode === 'stats' && season < 1997 && !(teamId === '1610612741' && Number(season) === 1996))) return Promise.resolve(null)
+  return request('own', '/api/nba-history', { season, mode, teamId })
+}
 
 export class ApiError extends Error {
   constructor(message, { status, url, cause } = {}) {
@@ -193,10 +217,12 @@ export function getScoreboard(team, { fresh, date } = {}) {
 
 /** Every game for one season and season type (1 pre, 2 regular, 3 post). */
 export function getSchedule(team, season, seasonType = 2, { fresh } = {}) {
-  if (team.sport === 'football' && Number(season) <= 2021 && [2, 3].includes(Number(seasonType))) {
+  // FiveThirtyEight stops after the 2020 postseason and uses different
+  // franchise codes from nflverse, including OAK for the 2020 Raiders.
+  if (team.sport === 'football' && Number(season) <= 2020 && [2, 3].includes(Number(seasonType))) {
     return request('own', '/api/nfl-schedule', {
       season,
-      team: team.abbr,
+      team: ({ LA: 'LAR', LV: 'OAK', WAS: 'WSH' })[team.abbr] ?? team.abbr,
       seasonType,
     })
   }
@@ -218,7 +244,7 @@ export function getRoster(team, season) {
   // comes from MLB instead. The current roster still comes from ESPN, which
   // carries college and headshots that StatsAPI doesn't.
   if (usesArchiveData(team, season)) {
-    return archiveFirst(team, season, 'roster', () => getArchiveRoster(team, season))
+    return archivedFeed(team, season, 'roster', () => getArchiveRoster(team, season))
   }
 
   return request('site', `${leaguePath(team)}/teams/${team.espnId}/roster`, { season })
@@ -240,7 +266,7 @@ function getArchiveRoster(team, season) {
     return request('own', '/api/nfl-roster', { season, team: team.abbr })
   }
   if (team.sport === 'basketball') {
-    return request('own', '/api/nba-history', { season, mode: 'roster' })
+    return nbaHistory(team, season, 'roster')
   }
 
   return request('site', `${leaguePath(team)}/teams/${team.espnId}/roster`, { season })
@@ -285,7 +311,7 @@ export function getSummary(team, eventId, { fresh } = {}) {
 export function getPlayerStats(team, season) {
   if (team.sport === 'football' && !usesArchiveData(team, season)) return getFootballPlayers(team, season)
   if (usesArchiveData(team, season)) {
-    return archiveFirst(team, season, 'players', () => getArchivePlayerStats(team, season))
+    return archivedFeed(team, season, 'players', () => getArchivePlayerStats(team, season))
   }
 
   if (team.sport === 'baseball') {
@@ -326,7 +352,7 @@ function getArchivePlayerStats(team, season) {
   }
 
   if (team.sport === 'basketball' && usesArchiveData(team, season)) {
-    return request('own', '/api/nba-history', { season, mode: 'stats' })
+    return nbaHistory(team, season, 'stats')
   }
 
   return request('web', `/apis/common/v3/sports/${team.sport}/${team.league}/teams/${team.espnId}/roster`, {
@@ -351,24 +377,44 @@ export async function getFootballPlayers(team, season) {
     const stats = await request('own', '/api/nfl-player-stats', { season, team: team.abbr, weekly: 1 })
     if (stats?.players?.length) return stats
   } catch { /* Fall back to saved or archived totals. */ }
-  if (team.key === 'bears' && [2025, 2026].includes(Number(season))) {
+  if (chicagoClub(team) && team.key === 'bears' && team.abbr === 'CHI' && [2025, 2026].includes(Number(season))) {
     const saved = await savedFootballPlayers(season).catch(() => null)
     if (saved) return saved
   }
-  return archiveFirst(team, season, 'players', () => getArchivePlayerStats(team, season))
+  return archivedFeed(team, season, 'players', () => getArchivePlayerStats(team, season))
 }
 
 export function savedFootballPlayers(season) {
   return request('own', '/data/players/bears-' + season + '.json')
 }
 
-export function getPlayerDirectory(team, season) {
-  if (team.sport === 'football') return getFootballPlayers(team, season)
-  if (team.sport === 'hockey' && !usesArchiveData(team, season)) {
-    return request('nhl', '/v1/club-stats/' + team.abbr + '/' + nhlSeason(season) + '/2')
-      .catch(() => getPlayerStats(team, season))
+export async function getPlayerDirectory(team, season) {
+  const year = Number(season)
+  if (!Number.isInteger(year) || year < (team.oldestSeason ?? 1900) || year > currentSeasonFor(team)) return null
+  if (team.sport === 'football') {
+    if (!team.abbr || (team.abbr === 'HOU' && year < 2002)) return null
+    const data = await getFootballPlayers(team, season)
+    if ((data?.team && data.team !== team.abbr) || (data?.season && Number(data.season) !== year)) return null
+    return data
   }
-  return getPlayerStats(team, season)
+  if (team.sport === 'baseball' && !team.mlbId) return null
+  if (team.sport === 'hockey' && (!team.abbr || year < nhlFrom[team.abbr] || year === 2005)) return null
+  let data
+  if (team.sport === 'hockey' && !usesArchiveData(team, season)) {
+    data = await request('nhl', '/v1/club-stats/' + team.abbr + '/' + nhlSeason(season) + '/2')
+      .catch(() => getPlayerStats(team, season))
+  } else data = await getPlayerStats(team, season)
+  // ESPN occasionally ignores a requested season. Compare only identifiers
+  // published by the source and use its own conventions for split years.
+  if (data?.team?.id != null && String(data.team.id) !== String(team.espnId)) return null
+  if (data?.season?.year && Number(data.season.year) !== year) return null
+  if (team.league === 'mlb' && data?.teamId && String(data.teamId) !== String(team.mlbId)) return null
+  if (team.league === 'nhl' && data?.skaters && data.season && String(data.season) !== nhlSeason(year)) return null
+  if (team.league === 'nba' && data?.players) {
+    if (data.teamId && String(data.teamId) !== String(nbaTeamId(team))) return null
+    if (data.season && data.season !== `${year - 1}-${String(year).slice(-2)}`) return null
+  }
+  return data
 }
 
 export function getPlayerLog(team, season, playerId, group) {

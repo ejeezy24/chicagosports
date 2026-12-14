@@ -37,7 +37,7 @@ const initials = (name) =>
     .join('')
     .toUpperCase() || 'CS'
 
-export function PlayerProfile({ team, season, player, bio, groups, career = [], onClose }) {
+export function PlayerProfile({ team, season, player, bio, groups, career = [], onClose, onCompare }) {
   const [showCareer, setShowCareer] = useState(false)
   const [imageError, setImageError] = useState(false)
   const lines = playerStatLines(groups, player)
@@ -67,6 +67,8 @@ export function PlayerProfile({ team, season, player, bio, groups, career = [], 
         </div>
         <button className="profile-close" onClick={onClose} aria-label={`Close ${player.name} profile`}>×</button>
       </div>
+
+      {onCompare && <button className="pi-profile-compare" onClick={onCompare}>Compare players</button>}
 
       {lines.length ? (
         <div className="profile-groups">

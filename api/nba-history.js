@@ -1,4 +1,4 @@
-// Historical Bulls rosters and player totals from the same NBA Stats endpoints
+// Historical rosters and player totals from the same NBA Stats endpoints
 // used by NBA.com. They require browser-like headers and do not allow browser
 // CORS, so the season-scoped responses are fetched and trimmed server-side.
 
@@ -49,19 +49,21 @@ export default async function handler(req, res) {
   const { searchParams } = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`)
   const endingYear = searchParams.get('season')
   const mode = searchParams.get('mode')
+  const teamId = searchParams.get('teamId') ?? BULLS_ID
   const season = nbaSeasonKey(endingYear)
 
-  if (!/^\d{4}$/.test(endingYear ?? '') || !['roster', 'stats'].includes(mode ?? '')) {
+  if (!/^\d{4}$/.test(endingYear ?? '') || !['roster', 'stats'].includes(mode ?? '') ||
+      !/^16106127(?:3[7-9]|[45]\d|6[0-6])$/.test(teamId)) {
     res.statusCode = 400
     res.setHeader('Content-Type', 'application/json')
-    return res.end(JSON.stringify({ error: 'season (4 digits) and mode (roster or stats) required' }))
+    return res.end(JSON.stringify({ error: 'Valid season, NBA team ID and mode (roster or stats) required' }))
   }
 
   // Landmark seasons live in the repository so a cold serverless function is
   // never forced to wait on stats.nba.com. Other seasons still use the league
   // feed and can be added to the archive without changing this endpoint.
   const archived = archivedNbaSeason(endingYear, mode)
-  if (archived) {
+  if (archived && teamId === BULLS_ID) {
     res.statusCode = 200
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'public, s-maxage=31536000, immutable')
@@ -73,24 +75,29 @@ export default async function handler(req, res) {
       const payload = await nbaRequest('commonteamroster', {
         LeagueID: '00',
         Season: season,
-        TeamID: BULLS_ID,
+        TeamID: teamId,
       })
-      const roster = resultRows(payload, 'CommonTeamRoster')
-      const coaches = resultRows(payload, 'Coaches')
+      const belongs = row => String(row.TeamID ?? row.TEAM_ID ?? teamId) === teamId
+      const roster = resultRows(payload, 'CommonTeamRoster').filter(belongs)
+      const coaches = resultRows(payload, 'Coaches').filter(belongs)
       res.statusCode = 200
       res.setHeader('Content-Type', 'application/json')
       res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800')
-      return res.end(JSON.stringify({ season, teamId: BULLS_ID, roster, coaches }))
+      return res.end(JSON.stringify({ season, teamId, roster, coaches }))
     }
 
     // One team-scoped request is faster and more reliable than a separate
     // career request for every roster member, and it returns the full stat line.
+    // Keep comparisons in the same units as a saved season (2025-26 uses
+    // totals). Period=0 requests all periods and is required by NBA Stats.
+    const perMode = archived?.perMode ?? 'PerGame'
     const payload = await nbaRequest('leaguedashplayerstats', {
       LeagueID: '00',
-      PerMode: 'PerGame',
+      PerMode: perMode,
+      Period: 0,
       Season: season,
       SeasonType: 'Regular Season',
-      TeamID: BULLS_ID,
+      TeamID: teamId,
       MeasureType: 'Base',
       Month: 0,
       LastNGames: 0,
@@ -99,11 +106,11 @@ export default async function handler(req, res) {
       PlusMinus: 'N',
       Rank: 'N',
     })
-    const players = resultRows(payload, 'LeagueDashPlayerStats')
+    const players = resultRows(payload, 'LeagueDashPlayerStats').filter(row => String(row.TEAM_ID) === teamId)
     res.statusCode = 200
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800')
-    return res.end(JSON.stringify({ season, teamId: BULLS_ID, players, unavailable: 0, perMode: 'PerGame' }))
+    return res.end(JSON.stringify({ season, teamId, players, unavailable: 0, perMode }))
   } catch (error) {
     console.error('[api/nba-history] upstream failure', { endingYear, mode, error: String(error?.message ?? error) })
     const timedOut = error?.name === 'AbortError'

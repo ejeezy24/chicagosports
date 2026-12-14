@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronDown, ChevronRight, ListOrdered, Search, UserRound } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronDown, ChevronRight, ListOrdered, Radar, Search, UserRound } from 'lucide-react'
 import { getPlayerDirectory, getRoster, savedFootballPlayers, usesArchiveData } from '../api.js'
 import { loadTeamArchiveSnapshots } from '../archiveSnapshots.js'
 import { playerCareer, playerNameKey } from '../careers.js'
@@ -11,7 +11,8 @@ import { seasonLabel } from '../seasons.js'
 import { useAsync } from '../useAsync.js'
 import { ErrorState, Loading, Panel } from './ui.jsx'
 import { findPlayerBio, PlayerProfile, samePlayer } from './PlayerProfile.jsx'
-import { Compare, GameChart, Leaders } from './PlayerCharts.jsx'
+import { PlayerComparison } from './PlayerComparison.jsx'
+import { GameChart, Leaders } from './PlayerCharts.jsx'
 import { PlayerTracking } from './PlayerTracking.jsx'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import '../player-insights.css'
@@ -44,7 +45,7 @@ export default function Players({ team, season, focusName }) {
   return <Directory team={team} season={season} focusName={focusName} data={data} groups={groups} roster={roster.data} />
 }
 
-function PlayerFile({ team, season, player, bio, groups, close }) {
+function PlayerFile({ team, season, player, bio, groups, close, compare }) {
   const archive = useAsync(async () => {
     const files = await loadTeamArchiveSnapshots(team)
     if (team.key !== 'bears') return files
@@ -63,7 +64,7 @@ function PlayerFile({ team, season, player, bio, groups, close }) {
   return <dialog className="pi-file" ref={dialog} onCancel={close} aria-label={player.name + ' player file'}
     onClick={e => { if (e.target === dialog.current) close() }}>
     <PlayerProfile team={team} season={season} player={player} bio={bio} groups={groups}
-      career={playerCareer(team, archive.data ?? [], player)} onClose={close} />
+      career={playerCareer(team, archive.data ?? [], player)} onClose={close} onCompare={compare} />
   </dialog>
 }
 
@@ -81,11 +82,27 @@ function Directory({ team, season, focusName, data, groups, roster }) {
   const featured = { ...player, jersey: bio?.jersey ?? player.jersey, position: bio?.position ?? player.position,
     headshot: bio?.headshot ?? player.headshot ?? (team.league === 'mlb' ? 'https://midfield.mlbstatic.com/v1/people/' + player.id + '/spots/240' : null) }
   const wrapper = useRef(null)
+  const comparison = useRef(null)
+  const [pair, setPair] = useState([null, null])
   const single = group.rows.length === 1
   const reference = usesArchiveData(team, season) ? sportsReference(team, season) : null
   const source = team.league === 'nfl' ? 'nflverse' : team.league === 'mlb' ? 'MLB StatsAPI'
     : data.skaters ? 'NHL' : data.players ? 'NBA Stats' : 'ESPN'
+  function compare() {
+    showFile(false)
+    setPair(current => [null, current[1]])
+    requestAnimationFrame(() => {
+      comparison.current?.focus({ preventScroll: true })
+      comparison.current?.scrollIntoView({ block: 'start' })
+    })
+  }
+  function changeGroup(name) {
+    const first = groups.find(g => g.name === name).rows[0]
+    setSelection({ group: name, name: first.name, id: first.id })
+    setPair(current => current.map(side => side && { key: side.key }))
+  }
   function pick(row, category = group.name) {
+    setPair(current => [null, category !== group.name && current[1] ? { key: current[1].key } : current[1]])
     setSelection({ name: row.name, id: row.id, group: category })
     if (wrapper.current.getBoundingClientRect().top < -75) wrapper.current.scrollIntoView({ block: 'start' })
   }
@@ -98,29 +115,33 @@ function Directory({ team, season, focusName, data, groups, roster }) {
           if (g !== group) pick(g.rows[0], g.name)
         }}>{g.name}</button>)}
       </div> : <h2><ChartColumn size={20} />{group.name} · {seasonLabel(team, season)}</h2>}
-      <FindPlayer groups={groups} pick={pick} />
+      <div className="pi-player-tools">
+        <button className="pi-jump" onClick={compare}><Radar size={17} />Compare</button>
+        <FindPlayer groups={groups} pick={pick} />
+      </div>
     </div>
     <div className="pi-row">
       <Hero player={featured} group={group} team={team} bio={bio} season={season} onPick={pick} onFile={() => showFile(true)} />
       <GameChart key={group.name + player.id} shader={shader} setShader={setShader} team={team} season={season} group={group} player={player}
         fallback={<RankChart group={group} player={player} />} />
     </div>
-    {!single && <div className="pi-row pi-lower">
-      <Leaders key={group.name} group={group} player={player} onPick={pick} />
-      <Compare key={group.name + player.id} group={group} player={player} />
-    </div>}
+    <div className="pi-row pi-lower" data-single={single}>
+      <PlayerComparison panel={comparison} team={team} season={season} group={group} groups={groups}
+        player={player} pair={pair} select={setPair} changeGroup={changeGroup} through={data.through} />
+      {!single && <Leaders key={group.name} group={group} player={player} onPick={pick} />}
+    </div>
     {team.key === 'bears' && <PlayerTracking key={group.name + player.id} group={group.name} season={season} player={player} />}
     <StatTable key={group.name} group={group} selected={player} pick={pick} roster={roster} />
     <div className="pi-source">
       <span>{seasonLabel(team, season)} regular season · {source}
         {data.through ? ' through Week ' + data.through : ''}
         {data.saved ? ' · Saved ' + new Date(data.saved).toLocaleDateString('en-US', { timeZone: 'America/Chicago' }) : ''}
-        {team.league === 'nfl' && data.through ? ' · Chicago game rows only. EPA measures expected points added.' : ''}
+        {team.league === 'nfl' && data.through ? ' · The leaderboard and table use Chicago games only. EPA measures expected points added.' : ''}
       </span>
       {reference && <a href={reference.url} target="_blank" rel="noreferrer">{reference.label} ↗</a>}
     </div>
     {fileOpen && <PlayerFile team={team} season={season} player={filePlayer} groups={groups}
-      bio={findPlayerBio(roster, filePlayer) ?? filePlayer} close={() => { showFile(false); if (!selection.group) setSelection({ group: group.name }) }} />}
+      compare={filePlayer === featured ? compare : undefined} bio={findPlayerBio(roster, filePlayer) ?? filePlayer} close={() => { showFile(false); if (!selection.group) setSelection({ group: group.name }) }} />}
   </div>
 }
 

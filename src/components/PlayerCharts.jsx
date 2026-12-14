@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Activity, ChartLine, ChartNoAxesColumn, ChevronDown, ChevronRight, Radar, Waves } from 'lucide-react'
+import { Activity, ChartLine, ChartNoAxesColumn, ChevronDown, ChevronRight, Waves } from 'lucide-react'
 import { getPlayerLog } from '../api.js'
 import { useAsync } from '../useAsync.js'
 import { metricName, parsePlayerLog, statNumber, sortPlayers } from '../playerInsights.js'
@@ -8,7 +8,6 @@ import wave from './gameWave.frag?raw'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 
 const percentage = x => x * 100 + '%'
-const numeric = (row, group, key) => statNumber(row.values[group.columns.indexOf(key)])
 const format = value => typeof value === 'number' ? value.toLocaleString('en-US', { maximumFractionDigits: 2 }) : value
 
 function Picker({ label, value, onChange, options, children }) {
@@ -176,64 +175,5 @@ export function Leaders({ group, player, onPick }) {
       })}
     </ChartSurface>
     <p>{metricName(key, group.name)} · {ranked.length} players ranked high to low</p>
-  </section>
-}
-
-const radial = (i, count, radius) => {
-  const angle = i * 2 * Math.PI / count
-  return [120 + radius * Math.sin(angle), 100 - radius * Math.cos(angle)]
-}
-
-function RadarChart({ axes, group, player, rival }) {
-  const polygon = r => axes.map((_, i) => radial(i, axes.length, r).join(',')).join(' ')
-  function playerArea(row) {
-    return axes.map((axis, i) => {
-      const score = numeric(row, group, axis)
-      const max = Math.max(...group.rows.map(p => numeric(p, group, axis) ?? 0))
-      return radial(i, axes.length, score / max * 72).join(',')
-    }).join(' ')
-  }
-  return <ChartSurface className="pi-radar" key={player.id + '-' + rival.id}>
-    <svg viewBox="0 0 240 200" aria-hidden="true">
-      {[72, 54, 36, 18].map(r => <polygon points={polygon(r)} key={r} fill="#f4f8ff" stroke="#cedaee" />)}
-      {axes.map((axis, i) => {
-        const [x, y] = radial(i, axes.length, 72)
-        const [tx, ty] = radial(i, axes.length, 92)
-        return <g key={axis}><line x1="120" y1="100" x2={x} y2={y} stroke="#d5dfed" />
-          <text x={tx} y={ty + 4} textAnchor="middle">{axis}</text></g>
-      })}
-      {[rival, player].map(row => <polygon className="pi-shape" key={row.id}
-        points={playerArea(row)} fillOpacity=".22" strokeWidth="2" strokeLinejoin="round" />)}
-    </svg>
-  </ChartSurface>
-}
-
-export function Compare({ player, group }) {
-  const [against, setAgainst] = useState(null)
-  const choices = group.rows.filter(row => row.id !== player.id)
-  const rival = choices.find(p => String(p.id) === against) ?? choices[0]
-  if (!rival) return null
-  const axes = group.metrics.filter(key => {
-    const both = [player, rival].map(row => numeric(row, group, key))
-    return both.every(n => n != null && n >= 0) && both.some(n => n > 0)
-  }).slice(0, 5)
-  return <section className="analytics-card pi-compare">
-    <div className="analytics-head">
-      <h3><Radar />Head to head</h3>
-      <Picker label="Compare with" value={rival.id} onChange={setAgainst}
-        options={choices.map(p => [p.id, p.name])}>{rival.name}</Picker>
-    </div>
-    <div className="pi-compare-body">
-      {axes.length >= 3 && <RadarChart axes={axes} group={group} player={player} rival={rival} />}
-      <div className="pi-versus">
-        <div><b>{player.name}</b><b>{rival.name}</b></div>
-        {(axes.length >= 3 ? axes : group.metrics.slice(0, 5)).map(key => <div key={key}>
-          <strong>{player.values[group.columns.indexOf(key)]}</strong>
-          <span title={metricName(key, group.name)}>{key}</span>
-          <strong>{rival.values[group.columns.indexOf(key)]}</strong>
-        </div>)}
-      </div>
-    </div>
-    <p>{axes.length >= 3 ? 'Each axis runs from zero to the highest value on this team.' : 'Regular-season statistics for the selected players.'}</p>
   </section>
 }
