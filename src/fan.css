@@ -1,4 +1,4 @@
-/* Citywide dashboard, game collection and arcade */
+/* Citywide dashboard and schedule */
 .hub-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
 .hub-nav button { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 52px; padding: 12px; border: 2px solid var(--line); background: var(--panel); box-shadow: 4px 4px var(--shadow); font-family: 'Press Start 2P', monospace; font-size: 9px; line-height: 1.6; }
 .hub-nav button[aria-pressed='true'] { background: var(--line); color: var(--panel); box-shadow: none; transform: translate(3px, 3px); }
@@ -73,45 +73,6 @@ textarea:focus-visible { outline: 2px solid var(--team); outline-offset: 2px; }
 .leader-card .micro-note { padding: 0; }
 .leader { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding-block: 12px; border-bottom: 2px dotted var(--rule); font-size: 12px; }
 .leader > span { grid-column: 1/-1; color: var(--muted); font-size: 10px; }
-.personal-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); padding: 16px; gap: 12px; background: var(--panel-2); }
-.personal-records > div { display: grid; gap: 9px; font-size: 12px; }
-.personal-records b { font: 20px 'Press Start 2P', monospace; color: var(--team); }
-.personal-records span { font-size: 10px; line-height: 1.6; }
-.ticket-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 22px; gap: 22px; align-items: start; }
-.ticket { border: 2px solid var(--line); box-shadow: 5px 5px var(--shadow); min-width: 0; background: var(--panel); }
-.ticket-top { display: flex; justify-content: space-between; padding: 12px; background: var(--ticket-color); color: #fff; font-size: 10px; line-height: 1.6; }
-.ticket-body { padding: 20px; }
-.ticket-body h3 { font: 17px 'Press Start 2P', monospace; line-height: 1.8; margin: 14px 0; color: var(--ticket-color); }
-.ticket-body h3 span { display: block; font: 14px Silkscreen, monospace; color: var(--text); margin-top: 8px; }
-.ticket-body .muted { font-size: 12px; }
-.ticket-score { display: block; margin-block: 16px; font-size: 20px; }
-.ticket-memory { font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ticket-bottom { border-top: 2px dashed var(--line); padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 10px; }
-.barcode { display: inline-block; width: 90px; height: 24px; background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 4px, var(--line) 4px 5px, transparent 5px 8px); }
-.ticket .game-main { grid-template-columns: 1fr; padding-inline: 0; }
-.ticket .game-score { justify-content: flex-start; }
-.ticket .game-actions { padding-inline: 0; }
-.ticket .ticket-editor { padding: 12px; }
-.collection-empty { text-align: center; padding: 50px 20px; }
-.collection-empty p { font-size: 13px; line-height: 1.8; }
-.ticket-outline { display: inline-block; padding: 22px 35px; border: 3px dashed var(--team); font: 13px 'Press Start 2P', monospace; line-height: 2.4; color: var(--team); transform: rotate(-4deg); margin-bottom: 18px; }
-.collection-empty h3 { font: 12px 'Press Start 2P', monospace; line-height: 1.8; }
-.challenge { padding: 28px; }
-.challenge h3 { font: 15px 'Press Start 2P', monospace; line-height: 1.9; margin-bottom: 24px; }
-.answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.answer-button { padding: 18px; border: 2px solid var(--line); background: var(--panel-2); box-shadow: 3px 3px var(--shadow); text-align: left; font-size: 13px; line-height: 1.6; display: flex; align-items: center; gap: 14px; }
-.answer-button > span { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; background: var(--line); color: #fff; }
-.answer-button:disabled { opacity: 1; }
-.answer-button.correct { border-color: var(--win); background: #dceee0; }
-.answer-button.incorrect { border-color: var(--loss); background: #f8dfdf; }
-.challenge-result { margin-top: 24px; padding: 20px; background: var(--panel-2); border: 2px solid var(--line); font-size: 13px; line-height: 1.7; }
-.challenge-result.correct { border-color: var(--win); }
-.badge-shelf { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--line); background: var(--panel-2); }
-.achievement { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 24px 18px; color: var(--muted); }
-.achievement.earned { background: #f4e5ad; color: var(--text); }
-.achievement-icon { display: grid; place-items: center; height: 48px; width: 48px; border: 3px double currentColor; font: 15px 'Press Start 2P', monospace; }
-.achievement > strong { font-size: 12px; }
-.achievement > span:last-child { font-size: 10px; line-height: 1.8; }
 @media (min-width: 861px) { .tabs { flex-wrap: wrap; } }
 @media (max-width: 860px) {
   .hub-nav { gap: 8px; }
@@ -135,14 +96,8 @@ textarea:focus-visible { outline: 2px solid var(--team); outline-offset: 2px; }
   .game-matchup strong { font-size: 13px; }
   .heatmap { padding: 14px; }
   .heat-tile { width: 38px; height: 38px; }
-  .ticket-grid, .leader-grid, .answer-grid { grid-template-columns: 1fr; }
-  .ticket-grid { padding: 16px; }
+  .leader-grid { grid-template-columns: 1fr; }
   .leader-card + .leader-card { border-left: 0; border-top: 2px solid var(--rule); }
-  .challenge { padding: 20px; }
-  .challenge h3 { font-size: 12px; }
-  .badge-shelf { grid-template-columns: 1fr; }
-  .achievement { border-bottom: 2px solid var(--rule); padding: 18px; }
-  .personal-records { grid-template-columns: 1fr 1fr; }
 }
 
 .masthead .spoiler-switch { width: fit-content; margin-top: 16px; }

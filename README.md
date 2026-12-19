@@ -299,21 +299,23 @@ Unofficial, and unaffiliated with ESPN or any club.
   cumulative-win chart. Player leaders use full-season figures and are labeled
   separately. Unsupported historical leaders are withheld. Hockey W–L records
   include overtime and shootout losses; they are not standings-points records.
-- **My Games** collects pixel tickets for games attended or watched, with editable
-  memories, team/experience filters and personal records. Unfinished saved results
-  refresh when the collection is opened, with a manual refresh button as well.
+- **Bears win probability** on Overview reads the 2025 and 2026 regular-season
+  nflverse play-by-play snapshots. Run `node scripts/snapshot-impact.mjs` to
+  refresh both seasons. A game must match the schedule by week, opponent,
+  Chicago date and final score. The chart uses the model without betting lines.
+- **Betting odds** use the next scheduled game's ESPN summary. On Schedule,
+  expand a pregame preview and open Betting odds. Prices refresh once a minute
+  while visible. Opening and latest markets depend on the provider's coverage.
+- **Final margins** in Team stats compares the share of completed games at or
+  above a selected margin. Both clubs use the active comparison range.
+- **Schedule** lets fans save and edit tickets for individual games. Tickets and
+  preferences stay on the device under `cs.fan.v1` in localStorage.
 - **Spoiler-free mode** persists on the device and hides scores, team-card records,
   heatmap colors, ticket memories, aggregate results, standings and statistics.
   Each game or aggregate panel can be explicitly revealed. Enabling the mode
   again clears prior reveals; reveals do not survive a page reload.
-- **Daily Arcade** offers one four-choice question per Chicago calendar day from
-  the team/venue catalog. The first answer counts; wins on consecutive days earn
-  a streak and badges. Answers, tickets and preferences are stored under
-  `cs.fan.v1` in localStorage, with no account or server storage. Clearing browser
-  storage clears the collection and progress. Storage failures are shown in the UI.
 
-All new views support the existing URL format, for example `?tab=tonight`,
-`?team=cubs&season=2016&tab=heatmap`, and `?tab=mygames`. Filters and secondary
+Views support links like `?tab=tonight` and `?team=cubs&season=2016&tab=heatmap`. Filters and secondary
 comparison selections are local to their view. The shared game view refreshes
 live boxscores and wakes when an upcoming game is due to start.
 

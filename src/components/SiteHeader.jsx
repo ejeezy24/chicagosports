@@ -12,8 +12,8 @@ import { GLOBAL_TABS } from '../tabs.js'
 import { seasonLabel } from '../seasons.js'
 import { coverageNote } from '../coverage.js'
 
-const mobileLabels = { timemachine: 'History', mygames: 'My games' }
-const cityLabels = { tonight: 'Tonight', arcade: 'Arcade', stadiums: 'Stadiums' }
+const mobileLabels = { timemachine: 'History' }
+const cityLabels = { tonight: 'Tonight', stadiums: 'Stadiums' }
 const icons = {
   overview: LayoutGrid, coach: Headset, schedule: CalendarDays, greatgames: Search, news: Newspaper,
   roster: UsersRound, players: UserRound, stats: ChartColumn, standings: Trophy,
@@ -31,7 +31,6 @@ const clubs = {
 
 export function SiteHeader({ team, overview, onTeam, season, seasons, onSeason, globalTab, onTab }) {
   const fan = useFan()
-  const count = Object.keys(fan.tickets).length
   return (
     <header>
       <div className="site-top">
@@ -46,14 +45,10 @@ export function SiteHeader({ team, overview, onTeam, season, seasons, onSeason, 
             <button aria-label="Clubhouse" aria-pressed={!globalTab} onClick={() => onTab('overview')}><SportsIcon name="clubhouse" /><span className="city-full">Clubhouse</span><span className="city-brief">Home</span></button>
             {GLOBAL_TABS.map(({ id, label }) => (
               <button key={id} aria-label={label} aria-pressed={globalTab?.id === id}
-                aria-describedby={id === 'mygames' ? 'ticket-count' : undefined} onClick={() => onTab(id)}>
+                onClick={() => onTab(id)}>
                 <SportsIcon name={id} />
                 <span className="city-full">{cityLabels[id] ?? label}</span>
                 <span className="city-brief">{mobileLabels[id] ?? cityLabels[id] ?? label}</span>
-                {id === 'mygames' && <>
-                  {count > 0 && <span className="saved-number" aria-hidden="true">{count}</span>}
-                  <span id="ticket-count" className="sr-only">{count} saved tickets</span>
-                </>}
               </button>
             ))}
           </nav>
@@ -76,7 +71,7 @@ export function SiteHeader({ team, overview, onTeam, season, seasons, onSeason, 
           </label>}
         </div>
       </div>
-      {fan.storageError && <div className="note" role="status">Device storage is unavailable. Tickets, trivia progress and preferences will last only for this visit.</div>}
+      {fan.storageError && <div className="note" role="status">Device storage is unavailable. Tickets and preferences will last only for this visit.</div>}
     </header>
   )
 }

@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayKey, shiftDay, dateRange, filterGames, seasonSummary, normalizeFanData, challengeStats, gameKey } from '../src/fan.js'
+import { dayKey, shiftDay, dateRange, filterGames, seasonSummary, normalizeFanData, gameKey } from '../src/fan.js'
 import { buildCalendar, calendarGames, foldLine } from '../src/calendar.js'
-import { QUESTIONS, dailyQuestion } from '../src/arcade.js'
 import { TEAMS } from '../src/teams.js'
 import { resolveState } from '../src/urlState.js'
 
@@ -81,25 +80,14 @@ test('stored fan data recovers from invalid shape and filters broken tickets', (
   assert.equal(Object.keys(result.answers).length, 1)
 })
 
-test('daily question is stable across reloads, has one correct choice, and changes daily', () => {
-  assert.deepEqual(dailyQuestion('2026-09-17'), dailyQuestion('2026-09-17'))
-  assert.notEqual(dailyQuestion('2026-09-17').id, dailyQuestion('2026-09-18').id)
-  assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, QUESTIONS.length)
-  for (const question of QUESTIONS) {
-    assert.equal(question.choices.filter((c) => c === question.answer).length, 1)
-    assert.equal(new Set(question.choices).size, 4)
+test('links to removed tabs fall back to overview', () => {
+  for (const tab of ['mygames', 'arcade']) {
+    assert.equal(resolveState('?team=cubs&season=2016&tab=' + tab, 'cubs').tab, 'overview')
   }
 })
 
-test('daily streak survives an unplayed today, breaks on a loss or missed day', () => {
-  const answers = { '2026-09-15': { choice: 0, correct: true }, '2026-09-16': { choice: 1, correct: true } }
-  assert.deepEqual(challengeStats(answers, '2026-09-17'), { current: 2, best: 2, wins: 2, played: 2 })
-  assert.equal(challengeStats(answers, '2026-09-18').current, 0)
-  assert.deepEqual(challengeStats({ ...answers, '2026-09-17': { choice: 0, correct: false } }, '2026-09-17'), { current: 0, best: 2, wins: 2, played: 3 })
-})
-
 test('every new view can be linked through URL state', () => {
-  for (const tab of ['tonight', 'mygames', 'arcade', 'heatmap', 'rivalry', 'showdown']) {
+  for (const tab of ['tonight', 'heatmap', 'rivalry', 'showdown']) {
     assert.equal(resolveState(`?team=cubs&season=2016&tab=${tab}`, 'cubs').tab, tab)
   }
 })

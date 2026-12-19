@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { dayKey, gameKey, normalizeFanData } from './fan.js'
 
 const FanContext = createContext(null)
@@ -23,22 +23,13 @@ export function FanProvider({ children }) {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
-  const mergeTicketGames = useCallback((updates) => setData((d) => {
-    const tickets = { ...d.tickets }
-    for (const [key, game] of Object.entries(updates)) {
-      if (tickets[key]) tickets[key] = { ...tickets[key], game }
-    }
-    return { ...d, tickets }
-  }), [])
   const value = {
-    mergeTicketGames,
     ...data, storageError,
     setSpoiler: (spoiler) => { setData((d) => ({ ...d, spoiler })); setRevealed(new Set()) },
     visible: (key) => !data.spoiler || revealed.has(key),
     reveal: (key) => setRevealed((prev) => new Set([...prev, key])),
     saveTicket: (team, game, kind, note) => setData((d) => ({ ...d, tickets: { ...d.tickets, [gameKey(team, game)]: { teamKey: team.key, game, kind, note: note.slice(0, 500) } } })),
     removeTicket: (key) => setData((d) => { const tickets = { ...d.tickets }; delete tickets[key]; return { ...d, tickets } }),
-    answer: (day, choice, correct) => setData((d) => d.answers[day] ? d : { ...d, answers: { ...d.answers, [day]: { choice, correct } } }),
   }
   return <FanContext.Provider value={value}>{children}</FanContext.Provider>
 }

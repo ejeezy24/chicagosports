@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { dailyQuestion } from '../../src/arcade.js'
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8').replace(/^\uFEFF/, ''))
 async function feeds(page) {
@@ -40,12 +39,13 @@ for (const width of [390, 1280]) {
     await page.getByLabel('How did you follow this game?').selectOption('watched')
     await page.getByLabel('Your memory', { exact: false }).fill('Opening night with family')
     await page.getByRole('button', { name: 'Save ticket' }).click()
-    await page.getByRole('button', { name: /My Games/ }).click()
-    await expect(page.locator('.ticket')).toContainText('Opening night with family')
+    await expect(page.getByRole('button', { name: /My Games|Arcade/ })).toHaveCount(0)
     await page.reload()
-    await expect(page.locator('.ticket')).toContainText('I watched')
+    await page.getByRole('button', { name: /Edit ticket/ }).click()
+    await expect(page.getByLabel('Your memory', { exact: false })).toHaveValue('Opening night with family')
+    await expect(page.getByLabel('How did you follow this game?')).toHaveValue('watched')
+    await page.getByRole('button', { name: 'Save ticket' }).click()
     await page.getByRole('checkbox', { name: /Spoiler-free/ }).check()
-    await expect(page.locator('.ticket-memory, .ticket-score')).toHaveCount(0)
     await expect(page.locator('.tc-meta').first()).toHaveText('Record hidden')
     await expect(page.locator('.today-games b').first()).toHaveText('Score hidden')
     await page.getByRole('button', { name: 'Clubhouse', exact: true }).click()
@@ -65,13 +65,6 @@ for (const width of [390, 1280]) {
     await page.getByRole('slider').fill('3')
     await expect(page.locator('.comparison-slider strong')).toHaveText('3')
     await expect(page.locator('.leader-card')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Daily Arcade', exact: true }).click()
-    await page.locator('.answer-button').nth(dailyQuestion('2026-09-17').correctIndex).click()
-    await expect(page.locator('.challenge-result')).toContainText('Correct!')
-    await expect(page.locator('.achievement.earned')).toHaveCount(1)
-    await page.reload()
-    await expect(page.locator('.answer-button:disabled')).toHaveCount(4)
-    await page.screenshot({ path: testInfo.outputPath(`arcade-${width}.png`), fullPage: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.getByRole('button', { name: 'Chicago Tonight', exact: true }).click()
     await expect(page.locator('main .game-card')).toHaveCount(1)

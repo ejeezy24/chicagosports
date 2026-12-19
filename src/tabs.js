@@ -24,8 +24,6 @@ export const DEFAULT_TAB = TABS[0].id
 
 export const GLOBAL_TABS = [
   { id: 'tonight', label: 'Chicago Tonight' },
-  { id: 'mygames', label: 'My Games' },
-  { id: 'arcade', label: 'Daily Arcade' },
   { id: 'timemachine', label: 'Time Machine' },
   { id: 'stadiums', label: 'Stadium Explorer' },
 ]

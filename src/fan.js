@@ -70,17 +70,3 @@ export function normalizeFanData(value) {
   ))
   return { version: 1, spoiler: object.spoiler === true, tickets, answers }
 }
-
-export function challengeStats(answers, today = dayKey()) {
-  const days = Object.keys(answers).filter((d) => answers[d].correct).sort()
-  let best = 0, run = 0, previous = null
-  for (const day of days) {
-    run = previous && shiftDay(previous, 1) === day ? run + 1 : 1
-    best = Math.max(best, run)
-    previous = day
-  }
-  let current = 0
-  let cursor = answers[today] ? today : shiftDay(today, -1)
-  while (answers[cursor]?.correct) { current++; cursor = shiftDay(cursor, -1) }
-  return { current, best, wins: days.length, played: Object.keys(answers).length }
-}

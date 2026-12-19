@@ -23,6 +23,7 @@ import { Venue } from './Venue.jsx'
 import { GamePoster } from './GamePoster.jsx'
 import { VideoLinks } from './VideoLinks.jsx'
 import { ScheduleMargins } from './ScheduleMargins.jsx'
+import { OddsDisclosure } from './BettingOdds.jsx'
 import '../schedule-view.css'
 
 export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId, onGameChange }) {
@@ -405,6 +406,7 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
               <div><dt>Broadcast</dt><dd>{preview.broadcast}</dd></div>
             </dl>
             <p className="preview-note">Broadcast listed by the provider; availability and local restrictions may vary.</p>
+            <OddsDisclosure team={team} game={game} />
             {canCalendar ? <button className="order-toggle" onClick={() => downloadCalendar(game, team)}>Add this game to calendar</button> : null}
           </section>
         )}

@@ -16,8 +16,6 @@ import { canonicalState } from './meta.js'
 import { scoreboardDestination } from './gameDay.js'
 
 import { Tonight } from './components/Tonight.jsx'
-import { MyGames } from './components/MyGames.jsx'
-import { Arcade } from './components/Arcade.jsx'
 import { SpoilerGate } from './FanContext.jsx'
 import { useInteractionMotion } from './useInteractionMotion.js'
 import { TimeMachine } from './components/TimeMachine.jsx'
@@ -261,8 +259,6 @@ export default function App() {
             {tab === 'greatgames' && <GreatGames key={team.key + season} team={team} season={season} />}
             {tab === 'playoffrace' && <PlayoffRace key={team.key + season} team={team} season={season} />}
             {tab === 'tonight' && <Tonight />}
-            {tab === 'mygames' && <MyGames onBrowse={() => selectTab('schedule')} />}
-            {tab === 'arcade' && <Arcade />}
             {tab === 'news' && <News key={team.key} team={team} />}
             {tab === 'lineup' && <LineupBuilder key={team.key} team={team} />}
             {tab === 'timemachine' && <TimeMachine onExplore={(nextTeam, nextSeason) => {

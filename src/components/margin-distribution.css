@@ -1,0 +1,55 @@
+.margin-chart {
+  color: #f7fbff;
+  background: radial-gradient(ellipse at 0 0, #19365c, transparent 70%), #081831;
+  margin-top: 18px;
+  padding: clamp(14px, 2.1vw, 26px);
+  border-radius: 14px;
+  font: 530 13px/1.45 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.margin-toolbar, .margin-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.margin-toolbar { flex-wrap: wrap; }
+.margin-toolbar h4 { margin: 0; color: inherit; font: 720 20px/1.25 var(--font-body); letter-spacing: -.035em; }
+.margin-control { background: #ffffff0c; border: 1px solid #ffffff26; border-radius: 11px; min-width: 224px; }
+.margin-control strong { color: white; font-size: 13px; text-align: center; }
+.margin-control button {
+  display: grid; place-items: center; width: 40px; height: 40px; border: none; color: inherit;
+  background: transparent; padding: 0; border-radius: 10px;
+}
+.margin-control button:hover:enabled { background: #ffffff18; }
+.margin-control button:disabled { opacity: .35; }
+.margin-readings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 26px; }
+.margin-readings > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.margin-readings b { color: var(--line); font-size: 14px; }
+.margin-readings b::before { content: ''; display: inline-block; width: 23px; border-top: 3px solid; margin: 0 7px 4px 0; }
+.margin-readings div + div b::before { border-top-style: dashed; }
+.margin-readings strong { font: 730 clamp(23px, 2vw, 31px)/1.1 var(--font-body); letter-spacing: -.045em; color: white; }
+.margin-readings span, .margin-note, .margin-readings small { color: #c4d5ef; font-size: 12px; }
+.margin-readings small { width: 100%; }
+.margin-field { position: relative; height: clamp(160px, 17vw, 240px); margin: 0 8px 36px 43px; font-size: 11px; color: #d0def5; }
+.margin-field svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.margin-field canvas[data-ready=true] ~ svg polygon { fill-opacity: .025; }
+.margin-rule { position: absolute; left: 0; width: 100%; border-top: 1px solid #c4e0ff26; }
+.margin-rule span { position: absolute; right: calc(100% + 9px); translate: 0 -50%; }
+.margin-focus, .margin-zero { position: absolute; top: 0; height: 100%; border-left: 1px solid #ffffffa8; }
+.margin-zero { border-left: 1px dashed #cde1ff66; }
+.margin-focus i { position: absolute; left: -1px; width: 12px; height: 12px; translate: -50% 50%; border: 3px solid; border-radius: 50%; background: #071324; }
+.margin-focus i:first-child { width: 18px; height: 18px; }
+.margin-axis { position: absolute; top: calc(100% + 10px); width: 100%; display: flex; justify-content: space-between; }
+.margin-axis > span:nth-child(2):not(:last-child) { position: absolute; translate: -50% 0; }
+.margin-field input {
+  appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+  opacity: 0; cursor: crosshair; touch-action: pan-y;
+}
+.margin-field input::-webkit-slider-thumb { appearance: none; width: 1px; }
+.margin-field input::-moz-range-thumb { width: 1px; }
+.margin-field:has(input:focus-visible) { outline: 2px solid white; outline-offset: 6px; }
+@media (max-width: 640px) {
+  .margin-readings > div { display: grid; gap: 4px; }
+  .margin-readings small { font-size: 11px; }
+  .margin-control { min-width: 0; width: 100%; }
+  .margin-control button { height: 44px; width: 36px; }
+  .margin-toolbar h4 { font-size: 18px; }
+  .margin-field { margin-left: 37px; }
+  .margin-note { font-size: 11px; }
+}

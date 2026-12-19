@@ -36,7 +36,6 @@
   content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: #73baff;
 }
 .city-links button[aria-pressed=true] svg { color: #8ac9ff; }
-.saved-number { display: inline-grid; place-items: center; padding: 3px 5px; background: #234069; border-radius: 6px; font-size: 11px; }
 .site-nav :focus-visible { outline-offset: -1px; outline-color: #80bdff; }
 .score-switch {
   display: flex; align-items: center; gap: 10px; white-space: nowrap; flex: none;
@@ -170,7 +169,6 @@
   .city-links button { min-height: 52px; flex-direction: column; justify-content: center; gap: 3px; font-size: 11px; }
   .city-full { display: none; }
   .city-brief { display: inline; }
-  .saved-number { position: absolute; top: 4px; right: 0; font-size: 9px; padding: 2px 4px; }
   .city-links button[aria-pressed=true]::after { height: 2px; }
   .score-switch { gap: 6px; font-size: 11px; }
   .club-choice { min-height: 42px; }

@@ -11,7 +11,10 @@ import { useLivePoll } from '../useLivePoll.js'
 import { useSchedule } from '../useSchedule.js'
 import { PerformanceChart, ScoringChart } from './AnalyticsCharts.jsx'
 import { ErrorState, Loading } from './ui.jsx'
+import { BettingOdds } from './BettingOdds.jsx'
+import { isUpcoming } from '../odds.js'
 
+const BearsImpact = lazy(() => import('./BearsImpact.jsx'))
 const PassingLab = lazy(() => import('./PassingLab.jsx'))
 const BearsDetails = lazy(() => import('./BearsDetails.jsx'))
 
@@ -176,16 +179,26 @@ export function Overview({ team, season, onTab, onGame }) {
   </div>
   if (!stats && state.loading) return <div className="analytics-card"><Loading rows={6} /></div>
   if (!stats && state.error) return <ErrorState error={state.error} what="season analytics" onRetry={state.retry} />
-  if (!stats) return <div className="analytics-card no-analytics">
-    <TrendingUp size={28} />
-    <h3>No completed games with scores for {seasonLabel(team, season)}</h3>
-    <button className="analytics-link" onClick={() => onTab('schedule')}>View schedule <ArrowRight size={16} /></button>
+  const upcoming = games.filter(g => (g.season == null || Number(g.season) === season) && isUpcoming(g))
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0]
+  const odds = upcoming && <BettingOdds key={upcoming.id} team={team} game={upcoming} />
+  if (!stats) return <div className="analytics">
+    {odds}
+    <div className="analytics-card no-analytics">
+      <TrendingUp size={28} />
+      <h3>No completed games with scores for {seasonLabel(team, season)}</h3>
+      <button className="analytics-link" onClick={() => onTab('schedule')}>View schedule <ArrowRight size={16} /></button>
+    </div>
   </div>
   return <div className="analytics">
     <StatCards stats={stats} unit={unit} onGame={onGame} />
     <div className="analytics-grid">
+      {odds}
       {team.key === 'bears' && <Suspense fallback={null}>
         <PassingLab games={stats.games} season={season} />
+      </Suspense>}
+      {team.key === 'bears' && [2025, 2026].includes(season) && <Suspense fallback={null}>
+        <BearsImpact games={stats.games} season={season} />
       </Suspense>}
       <PerformanceChart series={stats.series} onGame={onGame} />
       <ScoringChart games={stats.games} unit={unit} />

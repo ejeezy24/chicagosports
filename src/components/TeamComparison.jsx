@@ -10,6 +10,7 @@ import { compareCategory, comparisonCategories, validTeamFeed } from '../teamSta
 import { useAsync } from '../useAsync.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { ClubLogo } from './ClubLogo.jsx'
+import { MarginDistribution } from './MarginDistribution.jsx'
 import '../team-comparison.css'
 
 const rival = { bears: 'GB', bulls: 'DET', cubs: 'STL', whitesox: 'CHC', blackhawks: 'STL' }
@@ -106,6 +107,7 @@ function ComparisonBars({ team, results, totals }) {
           {margin > 0 && '+'}{totals ? margin.toLocaleString('en-US') : margin.toFixed(2)}</b>
       })}
     </div>
+    <MarginDistribution results={results} unit={unit} />
     <p className="compare-caption">Regular-season finals only. Close games finish within {close}. Expected win rate uses scoring totals and a Pythagorean exponent of {samples[0].exponent}.
       {samples.some(stats => stats.ties > 0) && ' Ties count as half a win.'}
       {team.league === 'nhl' && ' Win rates count overtime losses as losses.'}

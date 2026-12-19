@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Local display fonts keep the editorial shell and arcade independent of font CDNs.
+// Local display fonts keep the editorial shell independent of font CDNs.
 import '@fontsource/press-start-2p/400.css'
 import '@fontsource/silkscreen/400.css'
 import '@fontsource/silkscreen/700.css'
