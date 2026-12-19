@@ -4,10 +4,13 @@ Schedules, scores, rosters, and stats for all five Chicago pro clubs — Cubs,
 White Sox, Bears, Bulls, Blackhawks — with a season picker that goes back
 decades.
 
-- **Overview** opens with the Bears on first visit and remembers your last club. Explore expected wins, scoring trends, recent
-  results, and home, away, neutral and close-game splits. Select a point on
-  the season chart with the mouse or use the arrow keys and Enter to visit
-  that game in Schedule.
+- **Chicago Tonight** is the front door for new visitors (returning visitors
+  reopen their last chosen club, and deep links always win). Every game card
+  links to the shared shareable game view in **Schedule**.
+- **Overview** explores expected wins, scoring trends, recent results, a
+  **Next up** preview link, and home, away, neutral and close-game splits.
+  Select a point on the season chart with the mouse or use the arrow keys and
+  Enter to visit that game in Schedule.
 - **Schedule & scores** — every game for the chosen season with results, scores,
   venue, broadcast, and a running record. Switch between preseason, regular season and postseason.
 - **Boxscores** — expand any played game for the line score by inning, quarter or
@@ -23,9 +26,13 @@ decades.
 - **Standings** — the club's division table for that season, with the Chicago
   team highlighted.
 
-Choose a team and season in the header. To go further back, open **Club
-details** and enable older seasons. **More** lists every team view. The city
-scoreboard appears below the selected panel. Times use Chicago time.
+Choose a team and season in the header. Primary club views are **Overview**,
+**Schedule** (Games / Heatmap), **Players** (Stats / Roster), and **Standings**.
+To go further back, open **Club details** and enable older seasons. **More**
+lists **Team stats**, **Playoff race**, **Team news**, **Game finder**,
+**Rivalries**, **Showdown**, **Chicago archive**, and **Coach sim** (Bears).
+Existing `?tab=` deep links keep working. The city scoreboard appears below
+non-Tonight panels. Times use Chicago time.
 
 Each club, season and panel has a shareable URL such as
 `?team=cubs&season=2016&tab=overview`. Links with game IDs open the schedule.
@@ -82,11 +89,8 @@ appear on the live schedule before the detailed charts catch up. Refresh
 the game IDs first, then the box scores and passing data, and run the checks.
 
 ```bash
-node scripts/snapshot-results.mjs
-node scripts/snapshot-bears.mjs
-node scripts/snapshot-passing.mjs
-node scripts/snapshot-players.mjs
-node scripts/snapshot-tracking.mjs
+npm run snapshots          # refresh and validate all snapshots with rollback
+npm run snapshots:validate # validate checked-in snapshot metadata and coverage
 npm test
 ```
 
@@ -171,12 +175,10 @@ takes out one panel instead of the whole page.
 The browser never calls ESPN directly, which keeps CORS out of the picture:
 
 - `vite.config.js` proxies `/espn`, `/espnweb`, and `/espncore` in `dev` and `preview`.
-- `vercel.json` does the same with rewrites for a deployed build.
-- If neither is present (plain static hosting), `src/api.js` falls back to
-  calling ESPN's origin directly.
+- `vercel.json` does the same with rewrites for a deployed build and enforces `connect-src 'self'`.
 
-Deploying somewhere other than Vercel? Port the three rewrites in `vercel.json`
-to that host, or rely on the direct fallback.
+Deploying somewhere other than Vercel? Port the rewrites in `vercel.json`
+to that host so all supported feeds stay same-origin.
 
 ## Season numbering
 

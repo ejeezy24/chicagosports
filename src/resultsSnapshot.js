@@ -2,7 +2,8 @@
 // included in the generated file. Refresh with node scripts/snapshot-results.mjs.
 import snapshot from './resultsSnapshot.json' with { type: 'json' }
 
-export const snapshotDate = snapshot.asOf
+export const snapshotDate = snapshot.meta?.capturedAt ?? snapshot.asOf
+export const snapshotMeta = snapshot.meta ?? null
 
 export function snapshotFor(team, season) {
   const rows = snapshot.seasons[team.key]?.[season]?.rows ?? []

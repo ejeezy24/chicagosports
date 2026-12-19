@@ -25,3 +25,20 @@ test('returning to a live feed expires stale client data and fresh refresh bypas
   assert.notDeepEqual(await getSummary(team,'cache-test'),await getSummary(team,'cache-test',{fresh:true}))
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow}
 })
+
+test('proxy failures surface directly without cross-origin direct fallback', async () => {
+  const oldFetch = globalThis.fetch
+  const requested = []
+  globalThis.fetch = async (url) => {
+    requested.push(String(url))
+    return { ok: false, status: 502, text: async () => '' }
+  }
+  const team = { sport: 'baseball', league: 'mlb', espnId: '16' }
+  try {
+    await assert.rejects(() => getSummary(team, 'proxy-fail-test', { fresh: true }), /502/)
+    assert.ok(requested.length >= 1)
+    assert.ok(requested.every((url) => url.startsWith('/espn/')))
+  } finally {
+    globalThis.fetch = oldFetch
+  }
+})

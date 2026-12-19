@@ -37,7 +37,8 @@ for (const [width, mainLimit, gameLimit] of [[1440, 600, 950], [390, 600, 950], 
     expect(dimensions.width).toBe(width)
     expect(dimensions.nav).toBeLessThan(75)
     expect(dimensions.bodyFont).toContain('Segoe UI')
-    await expect(page.getByRole('tab')).toHaveCount(14)
+    await expect(page.getByRole('tab')).toHaveCount(4)
+    await expect(page.locator('.views-menu button')).toHaveCount(7)
     const scoresFit = await page.locator('.today-games button').evaluateAll(cards => cards.every(card => {
       const bounds = card.getBoundingClientRect()
       return [...card.children].every(child => { const box = child.getBoundingClientRect(); return box.top >= bounds.top && box.bottom <= bounds.bottom })

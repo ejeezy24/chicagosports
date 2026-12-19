@@ -31,16 +31,16 @@ const runCount = (page, id) => page.evaluate(id => window.motionRuns.filter(run 
 
 test('clicks, keyboard selection, and details animate without delaying controls', async ({ page }) => {
   await prepare(page)
-  const finder = page.getByRole('tab', { name: 'Game finder' })
-  await finder.click()
-  await expect(finder).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('heading', { name: 'Great games finder' })).toBeVisible()
+  const players = page.getByRole('tab', { name: 'Player stats' })
+  await players.click()
+  await expect(players).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#panel-players')).toBeVisible()
   await expect.poll(() => runCount(page, 'cs-press')).toBeGreaterThan(0)
   await expect.poll(() => runCount(page, 'cs-panel')).toBeGreaterThan(0)
 
   const presses = await runCount(page, 'cs-press')
-  await finder.focus()
-  await finder.press('Enter')
+  await players.focus()
+  await players.press('Enter')
   await expect.poll(() => runCount(page, 'cs-press')).toBeGreaterThan(presses)
 
   await page.getByRole('tab', { name: 'Schedule & scores' }).click()
@@ -67,11 +67,11 @@ test('rapid repeated clicks keep one feedback animation and navigation survives 
   expect(active).toBe(1)
   await scores.focus()
   await scores.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'Game finder' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Player stats' })).toHaveAttribute('aria-selected', 'true')
   await page.goBack()
   await expect(scores).toHaveAttribute('aria-selected', 'true')
   await page.goForward()
-  await expect(page.getByRole('tab', { name: 'Game finder' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Player stats' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('reduced motion cancels active feedback and future interactions remain immediate', async ({ page }) => {
@@ -83,7 +83,8 @@ test('reduced motion cancels active feedback and future interactions remain imme
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(() => page.evaluate(() => window.motionRuns.every(({ animation }) => animation.playState === 'idle' || animation.playState === 'finished'))).toBe(true)
   const runs = await page.evaluate(() => window.motionRuns.length)
-  await page.getByRole('tab', { name: 'Game finder' }).click()
+  await page.locator('.views-menu > summary').click()
+  await page.locator('.views-menu').getByRole('button', { name: 'Game finder' }).click()
   await expect(page.getByRole('heading', { name: 'Great games finder' })).toBeVisible()
   expect(await page.evaluate(() => window.motionRuns.length)).toBe(runs)
   await page.getByRole('tab', { name: 'Schedule & scores' }).click()
@@ -96,7 +97,8 @@ test('animation API fallback preserves navigation and native disclosures', async
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await prepare(page, { animationApi: false })
-  await page.getByRole('tab', { name: 'Game finder' }).click()
+  await page.locator('.views-menu > summary').click()
+  await page.locator('.views-menu').getByRole('button', { name: 'Game finder' }).click()
   await expect(page.getByRole('heading', { name: 'Great games finder' })).toBeVisible()
   await page.locator('.club-details > summary').click()
   await expect(page.getByRole('checkbox', { name: /Explore back/ })).toBeVisible()
@@ -105,7 +107,8 @@ test('animation API fallback preserves navigation and native disclosures', async
 
 test('refreshing data does not replay panel navigation motion', async ({ page }) => {
   await prepare(page)
-  await page.getByRole('tab', { name: 'Playoff race' }).click()
+  await page.locator('.views-menu > summary').click()
+  await page.locator('.views-menu').getByRole('button', { name: 'Playoff race' }).click()
   await expect(page.locator('.race-tools')).toBeVisible()
   const count = await runCount(page, 'cs-panel')
   const refreshed = page.waitForResponse(response => response.url().includes('/standings'))
@@ -140,8 +143,8 @@ test.describe('touch feedback', () => {
   test.use({ hasTouch: true, isMobile: true })
   test('phone taps animate selection and open the requested view', async ({ page }) => {
     await prepare(page)
-    await page.getByRole('tab', { name: 'Game finder' }).tap()
-    await expect(page.getByRole('heading', { name: 'Great games finder' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Player stats' }).tap()
+    await expect(page.locator('#panel-players')).toBeVisible()
     await expect.poll(() => runCount(page, 'cs-press')).toBeGreaterThan(0)
     await expect.poll(() => runCount(page, 'cs-panel')).toBeGreaterThan(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)

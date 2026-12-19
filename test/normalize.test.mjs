@@ -1611,9 +1611,13 @@ test('every club accent stays legible on the page background', () => {
   }
 })
 
-test('first visits prefer Bears analytics and the coaching link always opens Chicago football', () => {
-  assert.equal(resolveState('', null, NOW).teamKey, 'bears')
-  assert.equal(resolveState('', 'cubs', NOW).teamKey, 'cubs')
+test('first visits open Chicago Tonight, returning visits open their club, and coaching opens Bears', () => {
+  const fresh = resolveState('', null, NOW)
+  assert.equal(fresh.tab, 'tonight')
+  assert.equal(fresh.teamKey, 'bears')
+  const returning = resolveState('', 'cubs', NOW)
+  assert.equal(returning.teamKey, 'cubs')
+  assert.equal(returning.tab, 'overview')
   for (const search of ['?tab=coach', '?team=bulls&tab=coach']) {
     const state = resolveState(search, 'cubs', NOW)
     assert.equal(state.teamKey, 'bears')

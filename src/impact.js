@@ -10,8 +10,8 @@ export function matchImpact(games, archive) {
 }
 
 export function decodePlays(rows) {
-  return rows.map(([quarter, clock, bears, down, distance, type, description, yards, before, after, scored, allowed, epa, over, toGoal]) =>
-    ({ quarter, clock, bears: !!bears, down, distance, type, description, yards, before, after, scored, allowed, epa, over, toGoal, swing: after - before }))
+  return rows.map(([quarter, clock, bears, down, distance, type, description, yards, before, after, scored, allowed, epa, over, toGoal, drive], index) =>
+    ({ quarter, clock, bears: !!bears, down, distance, type, description, yards, before, after, scored, allowed, epa, over, toGoal, drive, index, swing: after - before }))
 }
 
 export const situations = {
@@ -34,4 +34,27 @@ export function impactStats(plays, bears, situation) {
     explosive: mean(snaps, p => p.yards >= (p.type === 'P' ? 20 : 10)),
     proe: mean(snaps.filter(p => p.over != null), p => p.over),
   }
+}
+
+// Keep the original play index so switching charts never has to match a clock
+// (multiple snaps can share the same timestamp).
+export function driveSeries(plays, results) {
+  const drives = new Map()
+  for (const play of plays) {
+    if (!play.type || !results?.[play.drive]) continue
+    const id = play.drive
+    if (!drives.has(id)) drives.set(id, {
+      id, bears: play.bears, result: results[id], snaps: [], yards: 0, epa: 0, successes: 0,
+    })
+    const d = drives.get(id)
+    d.snaps.push(play)
+    d.yards += play.yards
+    d.epa += play.epa
+    if (play.epa > 0) d.successes++
+  }
+  return [...drives.values()]
+}
+
+export function bestDrive(drives) {
+  return drives.reduce((best, drive) => !best || drive.epa > best.epa ? drive : best, null)
 }

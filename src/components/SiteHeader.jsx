@@ -8,7 +8,7 @@ import { SportsIcon } from './SportsIcon.jsx'
 import { TeamPicker } from './TeamPicker.jsx'
 import { Venue } from './Venue.jsx'
 import { useFan } from '../FanContext.jsx'
-import { GLOBAL_TABS } from '../tabs.js'
+import { GLOBAL_TABS, PRIMARY_TABS, moreTabsFor, tabSection } from '../tabs.js'
 import { seasonLabel } from '../seasons.js'
 import { coverageNote } from '../coverage.js'
 
@@ -36,7 +36,7 @@ export function SiteHeader({ team, overview, onTeam, season, seasons, onSeason, 
       <div className="site-top">
         <div className="frame site-nav">
           <h1 className="site-wordmark">
-            <button onClick={() => onTab('overview')}>
+            <button onClick={() => onTab('tonight')}>
               <img width="50" height="28" src="/flag.svg" alt="" />
               <span>Chicago <b>Sports</b></span>
             </button>
@@ -116,8 +116,11 @@ export function ClubBanner({ team, globalTab, info, season, includeOlder, onOlde
   )
 }
 
-export function TeamTabs({ tab, tabs, onTab, onMove }) {
+export function TeamTabs({ team, tab, onTab, onMove }) {
   const menu = useRef(null)
+  const section = tabSection(tab)
+  const moreTabs = moreTabsFor(team)
+  const inMore = moreTabs.some((item) => item.id === tab)
   useEffect(() => {
     function dismiss(event) {
       if (event.key === 'Escape' && menu.current.open) {
@@ -140,12 +143,13 @@ export function TeamTabs({ tab, tabs, onTab, onMove }) {
     <div className="club-nav">
       <div className="frame tab-frame">
         <div className="tabs" role="tablist" aria-label="Team views">
-          {tabs.map((item, index) => {
+          {PRIMARY_TABS.map((item, index) => {
             const Icon = icons[item.id]
+            const active = section === item.id
             return (
               <button key={item.id} id={'tab-' + item.id} role="tab"
-                aria-selected={tab === item.id} aria-controls={'panel-' + item.id}
-                aria-label={item.label} tabIndex={tab === item.id ? 0 : -1}
+                aria-selected={active} aria-controls={'panel-' + tab}
+                aria-label={item.label} tabIndex={active ? 0 : -1}
                 onClick={() => onTab(item.id)} onKeyDown={event => onMove(event, index)}>
                 <Icon size={17} />{item.shortLabel}
               </button>
@@ -153,14 +157,14 @@ export function TeamTabs({ tab, tabs, onTab, onMove }) {
           })}
         </div>
         <details className="views-menu" ref={menu}>
-          <summary>More <ChevronDown size={16} /></summary>
+          <summary data-active={inMore || undefined}>More <ChevronDown size={16} /></summary>
           <div>
-            {tabs.map(item => {
+            {moreTabs.map(item => {
               const Icon = icons[item.id]
               return <button key={item.id} aria-pressed={tab === item.id} onClick={() => {
                 menu.current.open = false
                 onTab(item.id)
-                document.getElementById('tab-' + item.id).focus({ preventScroll: true })
+                menu.current.querySelector('summary')?.focus({ preventScroll: true })
               }}><Icon size={17} />{item.label}</button>
             })}
           </div>

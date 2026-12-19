@@ -2,8 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { getTeam } from './api.js'
 import { TEAMS, accentFor, teamByKey } from './teams.js'
 import { clampSeason, currentSeasonFor, seasonOptions } from './seasons.js'
-import { tabsFor, GLOBAL_TABS } from './tabs.js'
-import { DEFAULT_TEAM, resolveState } from './urlState.js'
+import { GLOBAL_TABS, PRIMARY_TABS, SUBVIEWS, tabSection } from './tabs.js'
+import { resolveState } from './urlState.js'
 import { useUrlSync } from './useUrlSync.js'
 import { useAsync } from './useAsync.js'
 import { useLivePoll } from './useLivePoll.js'
@@ -59,15 +59,17 @@ export default function App() {
   // `includeOlder` is derived from the season rather than taken at face value —
   // it is what stops the effect below from undoing a link to an old year.
   const [initial] = useState(() =>
-    resolveState(window.location.search, store.get('cs.team', DEFAULT_TEAM)),
+    resolveState(window.location.search, store.get('cs.team', null)),
   )
 
   const [teamKey, setTeamKey] = useState(initial.teamKey)
   const team = teamByKey(teamKey)
-  const tabs = tabsFor(team)
 
   const [season, setSeason] = useState(initial.season)
   const [tab, setTab] = useState(initial.tab)
+  const section = tabSection(tab)
+  const subviews = SUBVIEWS[section] ?? null
+  const [tonightRange, setTonightRange] = useState(initial.range ?? 'today')
   const [archiveView, setArchiveView] = useState(initial.archiveView)
   const [seasonType, setSeasonType] = useState(initial.seasonType)
   const [gameId, setGameId] = useState(initial.gameId)
@@ -103,7 +105,7 @@ export default function App() {
   // the page's vertical scroll position alone.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const active = document.getElementById(`tab-${tab}`)
+      const active = document.getElementById(`tab-${section}`)
       const strip = active?.parentElement
       if (!strip) return
       const item = active.getBoundingClientRect()
@@ -112,11 +114,11 @@ export default function App() {
       else if (item.right > viewport.right) strip.scrollLeft += item.right - viewport.right
     })
     return () => cancelAnimationFrame(frame)
-  }, [tab])
+  }, [section])
 
   const moveTab = useCallback(
     (event, index) => {
-      const last = tabs.length - 1
+      const last = PRIMARY_TABS.length - 1
       let nextIndex = null
       if (event.key === 'ArrowRight') nextIndex = index === last ? 0 : index + 1
       if (event.key === 'ArrowLeft') nextIndex = index === 0 ? last : index - 1
@@ -125,11 +127,11 @@ export default function App() {
       if (nextIndex === null) return
 
       event.preventDefault()
-      const nextTab = tabs[nextIndex].id
+      const nextTab = PRIMARY_TABS[nextIndex].id
       selectTab(nextTab)
       requestAnimationFrame(() => document.getElementById(`tab-${nextTab}`)?.focus())
     },
-    [selectTab, tabs],
+    [selectTab],
   )
 
   // Back and forward hand us a fully resolved state; applying it in one go keeps
@@ -138,16 +140,24 @@ export default function App() {
     setTeamKey(next.teamKey)
     setSeason(next.season)
     setTab(next.tab)
+    setTonightRange(next.range ?? 'today')
     setArchiveView(next.archiveView)
     setSeasonType(next.seasonType)
     setGameId(next.gameId)
     setIncludeOlder(next.includeOlder)
+    setPlayerFocus(null)
   }, [])
 
-  useUrlSync({ teamKey, season, tab, archiveView, seasonType, gameId, includeOlder }, restore, store.get('cs.team', DEFAULT_TEAM))
+  const getStoredTeam = useCallback(() => store.get('cs.team', null), [])
+  useUrlSync(
+    { teamKey, season, tab, range: tonightRange, archiveView, seasonType, gameId, includeOlder },
+    restore,
+    getStoredTeam,
+  )
 
   const selectTeam = useCallback((nextTeam) => {
     setGameId(null)
+    store.set('cs.team', nextTeam)
     const target = teamByKey(nextTeam)
     if (season === currentSeasonFor(team)) setSeason(currentSeasonFor(target))
     else if (season < target.modernFrom) setIncludeOlder(true)
@@ -167,8 +177,9 @@ export default function App() {
   }, [])
 
   // Clamp a carried archive season to the new club’s coverage.
+  // Note: cs.team is persisted only on explicit club selection, never on mount
+  // or URL restore, so first-time visitors continue landing on Chicago Tonight.
   useEffect(() => {
-    store.set('cs.team', teamKey)
     setSeason((s) => clampSeason(team, s))
     setPlayerFocus(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,7 +231,7 @@ export default function App() {
   useInteractionMotion(panelRef, `${team.key}:${season}:${tab}:${archiveView}:${seasonType}`)
 
   useEffect(() => {
-    const meta = canonicalState({ team, season, tab, archiveView, seasonType, gameId, includeOlder }, window.location.origin)
+    const meta = canonicalState({ team, season, tab, range: tonightRange, archiveView, seasonType, gameId, includeOlder }, window.location.origin)
     document.title = meta.title
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.url)
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', meta.url)
@@ -229,7 +240,7 @@ export default function App() {
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description)
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', meta.title)
     document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', meta.description)
-  }, [team, season, tab, archiveView, seasonType, gameId, includeOlder])
+  }, [team, season, tab, tonightRange, archiveView, seasonType, gameId, includeOlder])
 
   return (
     <div
@@ -243,10 +254,21 @@ export default function App() {
         onTeam={key => { selectTeam(key); if (globalTab) selectTab('overview') }} />
       <ClubBanner team={team} globalTab={globalTab} info={teamOverview} season={season}
         includeOlder={includeOlder} onOlderChange={setIncludeOlder} />
-      {!globalTab && <TeamTabs tabs={tabs} tab={tab} onTab={selectTab} onMove={moveTab} />}
+      {!globalTab && <TeamTabs team={team} tab={tab} onTab={selectTab} onMove={moveTab} />}
 
       <main className="frame" id="main-content">
-        <div ref={panelRef} id={`panel-${tab}`} role={globalTab ? undefined : 'tabpanel'} aria-labelledby={globalTab ? undefined : `tab-${tab}`} tabIndex={-1}>
+        <div ref={panelRef} id={`panel-${tab}`} role={globalTab ? undefined : 'tabpanel'} aria-labelledby={globalTab ? undefined : `tab-${section}`} tabIndex={-1}>
+          {subviews && (
+            <div className="subview-bar">
+              <div className="segmented" role="group" aria-label={section === 'schedule' ? 'Schedule views' : 'Player views'}>
+                {subviews.map((view) => (
+                  <button key={view.id} type="button" aria-pressed={tab === view.id} onClick={() => selectTab(view.id)}>
+                    {view.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {/* Unmount outgoing controls immediately even while a new panel loads. */}
           <Suspense key={tab} fallback={<Loading />}>
             {tab === 'overview' && (
@@ -258,7 +280,7 @@ export default function App() {
             {tab === 'coach' && <CoachSim />}
             {tab === 'greatgames' && <GreatGames key={team.key + season} team={team} season={season} />}
             {tab === 'playoffrace' && <PlayoffRace key={team.key + season} team={team} season={season} />}
-            {tab === 'tonight' && <Tonight />}
+            {tab === 'tonight' && <Tonight range={tonightRange} onRangeChange={setTonightRange} onSelectGame={selectGame} />}
             {tab === 'news' && <News key={team.key} team={team} />}
             {tab === 'lineup' && <LineupBuilder key={team.key} team={team} />}
             {tab === 'timemachine' && <TimeMachine onExplore={(nextTeam, nextSeason) => {
@@ -292,7 +314,7 @@ export default function App() {
         </div>
       </main>
 
-      <div className="frame city-board"><TodayBoard onSelect={selectGame} /></div>
+      {tab !== 'tonight' && <div className="frame city-board"><TodayBoard onSelect={selectGame} /></div>}
       <footer className="frame foot">
         Data from ESPN, NBA, MLB, the NHL, and nflverse · coverage varies by era · times shown in Chicago time
         <br />

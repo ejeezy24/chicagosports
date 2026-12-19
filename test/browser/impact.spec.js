@@ -34,7 +34,7 @@ test('Bears probability playback, situational stats and keyboard controls work w
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
-test('overview prices follow the next game and keep opening and current markets separate', async ({ page }) => {
+test('next-up link opens shared pregame preview where prices keep opening and current markets separate', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2025-09-07T20:00:00Z'))
   const game = { ...games[0], completed: false, state: 'pre', detail: 'Scheduled', result: null, ourScore: null, theirScore: null }
   const summary = {
@@ -49,6 +49,9 @@ test('overview prices follow the next game and keep opening and current markets 
     return route.fulfill({ json: url.includes('/schedule?') ? { games: [game] } : url.includes('/summary?') ? summary : { events: [] } })
   })
   await page.goto('/?team=bears&season=2025&tab=overview')
+  await page.getByRole('button', { name: /Game preview & odds/i }).click()
+  await expect(page).toHaveURL(new RegExp(`tab=schedule&game=${game.id}`))
+  await page.locator('.odds-disclosure > summary').click()
   const panel = page.locator('.odds-panel')
   await expect(panel).toContainText('Test book via ESPN')
   await expect(panel.getByRole('table')).toContainText('+105')

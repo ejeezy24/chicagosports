@@ -1,8 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { snapshotDate, snapshotFor } from '../src/resultsSnapshot.js'
+import { snapshotDate, snapshotFor, snapshotMeta } from '../src/resultsSnapshot.js'
 import { currentSeasonFor } from '../src/seasons.js'
 import { TEAMS } from '../src/teams.js'
+
+test('dashboard snapshots expose unified coverage metadata', () => {
+  assert.equal(snapshotMeta?.schemaVersion, 1)
+  assert.equal(snapshotMeta?.capturedAt, snapshotDate)
+  assert.ok(Array.isArray(snapshotMeta?.sourceUrls) && snapshotMeta.sourceUrls.length >= TEAMS.length * 2)
+  assert.ok(Array.isArray(snapshotMeta?.coverage) && snapshotMeta.coverage.length >= TEAMS.length * 2)
+})
 
 test('dashboard snapshots contain chronological, unique finals for the selected team and year', () => {
   const captured = new Date(snapshotDate)

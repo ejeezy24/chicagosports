@@ -43,7 +43,7 @@ for (const year of [2025, 2026]) {
     const opponent = home ? r.away_team : r.home_team
     const game = games[r.week] ??= {
       date: r.game_date, opponent: ({ LA: 'LAR', WAS: 'WSH' })[opponent] ?? opponent,
-      scored: +(home ? r.home_score : r.away_score), allowed: +(home ? r.away_score : r.home_score), plays: [],
+      scored: +(home ? r.home_score : r.away_score), allowed: +(home ? r.away_score : r.home_score), plays: [], drives: {},
     }
     if (!['pass','run','punt','kickoff','field_goal','extra_point','qb_spike'].includes(r.play_type)) continue
     const wp = home ? 'home_wp' : 'away_wp'
@@ -56,15 +56,34 @@ for (const year of [2025, 2026]) {
     const type = !snap ? '' : dropback ? 'P' : 'R'
     const over = snap && expected != null ? Number(dropback) - expected : null
     const [us, them] = home ? [r.total_home_score, r.total_away_score] : [r.total_away_score, r.total_home_score]
+    if (snap) {
+      assert.ok(r.fixed_drive && r.fixed_drive_result && number(r.yardline_100) != null && number(r.yards_gained) != null)
+      game.drives[r.fixed_drive] = r.fixed_drive_result
+    }
     game.plays.push([+r.qtr, r.time, Number(r.posteam === 'CHI'), +r.down, +r.ydstogo, type,
       describe(r), snap ? number(r.yards_gained) : null, rounded(before), rounded(after), +us, +them,
-      snap ? rounded(+r.epa) : null, rounded(over), number(r.yardline_100)])
+      snap ? rounded(+r.epa) : null, rounded(over), number(r.yardline_100), snap ? +r.fixed_drive : null])
   }
   assert.ok(Object.keys(games).length)
   for (const game of Object.values(games)) {
     assert.ok(game.plays.length > 60 && game.plays.some(p => p[0] >= 4))
     assert.ok(game.plays.every(p => p[8] >= 0 && p[8] <= 1 && p[9] >= 0 && p[9] <= 1))
   }
+  const weeks = Object.keys(games).map(Number).sort((a, b) => a - b)
+  const latestWeek = weeks.at(-1)
+  const latest = latestWeek != null ? games[latestWeek] : null
+  const meta = {
+    schemaVersion: 1,
+    capturedAt: new Date().toISOString(),
+    sourceUrls: [url],
+    coverage: [{
+      teamKey: 'bears',
+      season: year,
+      seasonType: 2,
+      gameCount: weeks.length,
+      latestGame: latest ? { id: `${year}-W${latestWeek}`, idNamespace: 'nflverse-week', date: latest.date, week: latestWeek } : null,
+    }],
+  }
   console.log(year, Object.keys(games).length, 'games', Object.values(games).map(g => g.plays.length))
-  await writeFile(new URL('../src/impact' + year + '.json', import.meta.url), JSON.stringify({ url, games }) + '\n')
+  await writeFile(new URL('../src/impact' + year + '.json', import.meta.url), JSON.stringify({ url, meta, games }) + '\n')
 }

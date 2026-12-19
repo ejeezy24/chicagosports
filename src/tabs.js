@@ -20,6 +20,33 @@ export const TABS = [
 const bearsTabs = [TABS[0], { id: 'coach', label: 'Coach sim', shortLabel: 'Coach sim' }, ...TABS.slice(1)]
 export const tabsFor = team => team.key === 'bears' ? bearsTabs : TABS
 
+const tabById = Object.fromEntries(bearsTabs.map((item) => [item.id, item]))
+
+export const PRIMARY_TABS = ['overview', 'schedule', 'players', 'standings'].map((id) => tabById[id])
+
+export const SUBVIEWS = {
+  schedule: [
+    { id: 'schedule', label: 'Games' },
+    { id: 'heatmap', label: 'Heatmap' },
+  ],
+  players: [
+    { id: 'players', label: 'Stats' },
+    { id: 'roster', label: 'Roster' },
+  ],
+}
+
+export function tabSection(tab) {
+  if (tab === 'heatmap') return 'schedule'
+  if (tab === 'roster') return 'players'
+  return tab
+}
+
+const MORE_IDS = ['stats', 'playoffrace', 'news', 'greatgames', 'rivalry', 'showdown', 'archive']
+export function moreTabsFor(team) {
+  const ids = team.key === 'bears' ? [...MORE_IDS, 'coach'] : MORE_IDS
+  return ids.map((id) => tabById[id])
+}
+
 export const DEFAULT_TAB = TABS[0].id
 
 export const GLOBAL_TABS = [

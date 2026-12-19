@@ -158,26 +158,10 @@ async function request(hostKey, path, params, options = {}) {
     if (hit) return hit
   }
 
-  const pending = (async () => {
-    try {
-      return await fetchWithRetry(host.prefix + url, options)
-    } catch (proxyError) {
-      // Some sources are only reachable through the proxy — nflverse redirects
-      // to a host that sends no CORS headers — so there is nothing to retry.
-      if (host.proxyOnly) throw proxyError
-      // Any failure here is worth a second opinion: a 404 can mean the rewrite
-      // isn't configured rather than "no such season", and a 502/504 means the
-      // proxy itself couldn't reach ESPN — the case where going direct helps
-      // most. The direct attempt is authoritative, so its error is the one
-      // worth surfacing, but keep the proxy's around for debugging.
-      try {
-        return await fetchWithRetry(host.direct + url, options)
-      } catch (directError) {
-        directError.proxyError = proxyError
-        throw directError
-      }
-    }
-  })()
+  // Production enforces connect-src 'self' and routes all supported
+  // upstreams through same-origin rewrites/proxies. Surface proxy errors
+  // directly instead of attempting a blocked cross-origin fallback.
+  const pending = fetchWithRetry(host.prefix + url, options)
 
   const ttl = /\/(scoreboard|summary|teams\/\d+(?:\/schedule)?)\/?$/.test(path) ? 30_000
     : /\/standings\/?$/.test(path) ? 60_000 : CACHE_TTL_MS

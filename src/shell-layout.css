@@ -79,7 +79,7 @@
 
 .club-nav { background: white; border-bottom: var(--card-border); box-shadow: 0 2px 5px #1e3f7105; }
 .tabs {
-  --visible: 8;
+  --visible: 4;
   display: flex; flex: 1; flex-wrap: nowrap; gap: 0; padding: 0; margin: 0;
   overflow-x: auto; scrollbar-width: none; min-width: 0;
   background: white; border: none; box-shadow: none;
@@ -90,8 +90,14 @@
   border: 0; background: transparent; box-shadow: none;
   font: 600 14px/1 var(--font-body); color: #506079; text-transform: none;
 }
-.tabs button:hover, .tabs button[aria-selected=true], .views-menu summary:hover {
+.tabs button:hover, .tabs button[aria-selected=true], .views-menu summary:hover, .views-menu summary[data-active] {
   color: var(--primary); background: transparent; box-shadow: none; transform: none;
+}
+.subview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 14px;
 }
 .tabs button[aria-selected=true]::after {
   content: ''; position: absolute; inset: auto 6px 0; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0;
@@ -122,7 +128,7 @@
   .app { --gutter: 3.8vw; }
   .city-links { gap: 20px; }
   .city-links button { font-size: 13px; }
-  .tabs { --visible: 7; }
+  .tabs { --visible: 4; }
   .tabs button, .views-menu summary { font-size: 13px; gap: 6px; }
 }
 @media (max-width: 1130px) {
@@ -137,11 +143,11 @@
   .city-links { order: 3; width: 100%; justify-content: space-between; border-top: 1px solid #ffffff1a; }
   .city-links button { min-height: 44px; }
   .city-links button svg { display: inline; }
-  .tabs { --visible: 6; }
+  .tabs { --visible: 4; }
   .club-choice { padding-inline: 6px; gap: 4px; font-size: 13px; }
 }
 @media (max-width: 860px) {
-  .tabs { --visible: 5; }
+  .tabs { --visible: 4; }
   .club-list { gap: 3px; }
   .year-suffix { display: none; }
   .club-logo { width: 30px; height: 30px; }

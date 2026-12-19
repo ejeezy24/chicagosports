@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "archive:import": "node scripts/archive-import.mjs",
     "archive:validate": "node scripts/archive-validate.mjs",
+    "snapshots": "node scripts/refresh-snapshots.mjs",
+    "snapshots:validate": "node scripts/refresh-snapshots.mjs --validate-only",
     "test": "node --test \"test/*.test.mjs\"",
     "test:browser": "playwright test",
     "lint": "eslint ."

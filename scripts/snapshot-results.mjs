@@ -51,12 +51,36 @@ async function fetchFinals(team, year) {
   return { source, rows }
 }
 
+const coverage = []
+const sourceUrls = []
+
 for (const team of TEAMS) {
   const season = currentSeasonFor(team, now)
+  const prev = await fetchFinals(team, season - 1)
+  const curr = await fetchFinals(team, season)
   snapshot.seasons[team.key] = {
-    [season - 1]: await fetchFinals(team, season - 1),
-    [season]: await fetchFinals(team, season),
+    [season - 1]: prev,
+    [season]: curr,
   }
+  for (const [year, entry] of [[season - 1, prev], [season, curr]]) {
+    sourceUrls.push(entry.source)
+    const last = entry.rows.at(-1)
+    const extra = last?.[8]
+    coverage.push({
+      teamKey: team.key,
+      season: year,
+      seasonType: 2,
+      gameCount: entry.rows.length,
+      latestGame: last ? { id: last[0], date: last[1], ...(extra?.week ? { week: extra.week } : {}) } : null,
+    })
+  }
+}
+
+snapshot.meta = {
+  schemaVersion: 1,
+  capturedAt: now.toISOString(),
+  sourceUrls,
+  coverage,
 }
 
 await writeFile(new URL('../src/resultsSnapshot.json', import.meta.url), JSON.stringify(snapshot) + '\n')

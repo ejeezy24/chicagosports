@@ -1,7 +1,9 @@
 import { useId, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Zap } from 'lucide-react'
 import { useAsync } from '../useAsync.js'
-import { decodePlays, impactStats, matchImpact, situations } from '../impact.js'
+import { formatDate } from '../format.js'
+import { bestDrive, decodePlays, driveSeries, impactStats, matchImpact, situations } from '../impact.js'
+import { DriveReplay } from './DriveReplay.jsx'
 import { ShaderCanvas } from './ShaderCanvas.jsx'
 import fragment from './impact.frag?raw'
 import '../impact.css'
@@ -45,11 +47,9 @@ function Efficiency({ plays, rival }) {
   </div>
 }
 
-function Probability({ plays, rival }) {
+function Probability({ plays, rival, peak, index, setIndex, onDrive }) {
   const id = useId()
   const last = plays.length - 1
-  const peak = plays.reduce((best, p, i) => Math.abs(p.swing) > Math.abs(plays[best].swing) ? i : best, 0)
-  const [index, setIndex] = useState(peak)
   const selected = plays[index]
   const x = index / last
   const { points, values, quarters } = useMemo(() => ({
@@ -99,8 +99,32 @@ function Probability({ plays, rival }) {
         <button onClick={() => setIndex(peak)}><Zap size={14} />Biggest swing</button>
         <button aria-label="Next play" disabled={index === last} onClick={() => setIndex(index + 1)}><ChevronRight size={16} /></button>
       </div>
+      {selected.drive && <button className="drive-link" onClick={onDrive}>View drive #{selected.drive} <ChevronRight size={15} /></button>}
     </div>
   </div>
+}
+
+function GameView({ plays, rival, results }) {
+  const drives = useMemo(() => driveSeries(plays, results), [plays, results])
+  const peak = plays.reduce((best, p, i) => Math.abs(p.swing) > Math.abs(plays[best].swing) ? i : best, 0)
+  const [index, setIndex] = useState(peak)
+  const [replay, setReplay] = useState(false)
+  const [visitedDrive, setVisitedDrive] = useState(false)
+  const top = bestDrive(drives.filter(d => d.bears)) ?? bestDrive(drives)
+  function openDrive(fromSnap) {
+    if (!fromSnap && (!visitedDrive || !plays[index].drive)) setIndex(top.snaps.at(-1).index)
+    setVisitedDrive(true)
+    setReplay(true)
+  }
+  return <>
+    {top && <div className="drive-mode" role="group" aria-label="Play chart">
+      <button aria-pressed={!replay} onClick={() => setReplay(false)}>Win probability</button>
+      <button aria-pressed={replay} onClick={() => openDrive(false)}>Drive replay</button>
+    </div>}
+    {replay ? <DriveReplay drives={drives} rival={rival} selected={plays[index]} onSelect={setIndex}
+      onProbability={() => setReplay(false)} /> :
+      <Probability plays={plays} rival={rival} peak={peak} index={index} setIndex={setIndex} onDrive={() => openDrive(true)} />}
+  </>
 }
 
 export default function BearsImpact({ season, games }) {
@@ -112,14 +136,20 @@ export default function BearsImpact({ season, games }) {
   const plays = useMemo(() => rows && decodePlays(rows), [rows])
   if (error) return <button className="analytics-link" onClick={retry}>Retry win probability</button>
   if (!plays) return null
+  const latestWeek = matches[0]?.week
+  const capturedAt = data?.meta?.capturedAt
+  const coverageText = [
+    latestWeek != null ? `Play-by-play through Week ${latestWeek}` : 'Play by play',
+    capturedAt ? `captured ${formatDate(capturedAt)}` : null,
+  ].filter(Boolean).join(' · ')
   return <section className="impact-card" aria-label="Bears win probability">
     <div className="impact-head">
-      <div><small>Chicago Bears · Play by play</small><h3>Win probability</h3></div>
+      <div><small>Chicago Bears · {coverageText}</small><h3>Game breakdown</h3></div>
       <select aria-label="Win probability game" value={game.week} onChange={e => setWeek(e.target.value)}>
         {matches.map(g => <option key={g.week} value={g.week}>Week {g.week} {g.home ? 'vs' : '@'} {g.opponent.abbr} · {g.result} {g.ourScore}–{g.theirScore}</option>)}
       </select>
     </div>
-    <Probability key={game.week} plays={plays} rival={game.opponent.abbr} />
+    <GameView key={game.week} results={data.games[game.week].drives} plays={plays} rival={game.opponent.abbr} />
     <Efficiency plays={plays} rival={game.opponent.abbr} />
   </section>
 }

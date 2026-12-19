@@ -4,14 +4,13 @@ import {
 } from 'lucide-react'
 import { analyzeSeason, closeGameMargin } from '../analytics.js'
 import { isPartialSchedule } from '../coverage.js'
-import { formatDate } from '../format.js'
+import { formatDate, formatTime } from '../format.js'
 import { snapshotFor, snapshotDate } from '../resultsSnapshot.js'
 import { seasonLabel } from '../seasons.js'
 import { useLivePoll } from '../useLivePoll.js'
 import { useSchedule } from '../useSchedule.js'
 import { PerformanceChart, ScoringChart } from './AnalyticsCharts.jsx'
 import { ErrorState, Loading } from './ui.jsx'
-import { BettingOdds } from './BettingOdds.jsx'
 import { isUpcoming } from '../odds.js'
 
 const BearsImpact = lazy(() => import('./BearsImpact.jsx'))
@@ -166,10 +165,12 @@ function StatNotes({ team, stats, unit, season }) {
 export function Overview({ team, season, onTab, onGame }) {
   const { games, state } = useSchedule(team, season)
   useLivePoll(state.refresh, games.some(game => game.state === 'in'))
-  // A successful, empty schedule is authoritative. Snapshots bridge only the
-  // initial load and a failed request, and only for this exact club and year.
-  const saved = state.loading || !!state.error
-  const stats = useMemo(() => analyzeSeason(team, saved ? snapshotFor(team, season) : games, season), [team, season, games, saved])
+  const snapshotGames = useMemo(() => snapshotFor(team, season), [team, season])
+  // Snapshots bridge loading, errors, and an unexpected empty live response
+  // when this exact club and season already has saved completed games.
+  const liveEmptyWithSnapshot = !state.loading && !state.error && games.length === 0 && snapshotGames.length > 0
+  const saved = state.loading || !!state.error || liveEmptyWithSnapshot
+  const stats = useMemo(() => analyzeSeason(team, saved ? snapshotGames : games, season), [team, season, games, saved, snapshotGames])
   const unit = scoringUnit[team.league]
   const wrongYear = !stats && games.some(game => game.season != null && Number(game.season) !== season)
   if (isPartialSchedule(team, season) || wrongYear) return <div className="analytics-card no-analytics">
@@ -181,9 +182,22 @@ export function Overview({ team, season, onTab, onGame }) {
   if (!stats && state.error) return <ErrorState error={state.error} what="season analytics" onRetry={state.retry} />
   const upcoming = games.filter(g => (g.season == null || Number(g.season) === season) && isUpcoming(g))
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0]
-  const odds = upcoming && <BettingOdds key={upcoming.id} team={team} game={upcoming} />
+  const nextUp = upcoming && (
+    <section className="analytics-card summary-card next-up-card" aria-label="Next game">
+      <div className="analytics-head">
+        <h3>Next up</h3>
+        <button className="analytics-link" onClick={() => onGame(upcoming)}>Game preview &amp; odds <ArrowRight size={15} /></button>
+      </div>
+      <p>
+        <strong>{upcoming.home ? 'vs' : '@'} {upcoming.opponent?.name ?? 'TBD'}</strong>
+        {' · '}{formatDate(upcoming.date)}
+        {upcoming.timeTbd ? ' · Time TBD' : ` · ${formatTime(upcoming.date)}`}
+        {upcoming.broadcast ? ` · ${upcoming.broadcast}` : ''}
+      </p>
+    </section>
+  )
   if (!stats) return <div className="analytics">
-    {odds}
+    {nextUp}
     <div className="analytics-card no-analytics">
       <TrendingUp size={28} />
       <h3>No completed games with scores for {seasonLabel(team, season)}</h3>
@@ -193,7 +207,7 @@ export function Overview({ team, season, onTab, onGame }) {
   return <div className="analytics">
     <StatCards stats={stats} unit={unit} onGame={onGame} />
     <div className="analytics-grid">
-      {odds}
+      {nextUp}
       {team.key === 'bears' && <Suspense fallback={null}>
         <PassingLab games={stats.games} season={season} />
       </Suspense>}
@@ -210,8 +224,8 @@ export function Overview({ team, season, onTab, onGame }) {
     </div>
     <div className="analytics-source">
       <span>{seasonLabel(team, season)} regular season · {stats.played} {stats.played === 1 ? 'game' : 'games'} through {formatDate(stats.games.at(-1).date)}</span>
-      {saved && <span role="status">Saved results · {formatDate(snapshotDate, { withYear: true })}</span>}
-      {(state.error || state.refreshError) && <button className="analytics-link" onClick={state.refresh}>Refresh results</button>}
+      {saved && <span role="status">{liveEmptyWithSnapshot ? 'Live schedule returned no games; showing saved results' : 'Saved results'} · captured {formatDate(snapshotDate, { withYear: true })} · through {formatDate(stats.games.at(-1).date)}</span>}
+      {(state.error || state.refreshError || liveEmptyWithSnapshot) && <button className="analytics-link" onClick={state.refresh}>Refresh results</button>}
     </div>
     <StatNotes stats={stats} team={team} unit={unit} season={season} />
   </div>

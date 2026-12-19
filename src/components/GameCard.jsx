@@ -8,7 +8,7 @@ import { Venue } from './Venue.jsx'
 import { GamePoster } from './GamePoster.jsx'
 import { VideoLinks } from './VideoLinks.jsx'
 
-export function GameCard({ game, team, defaultOpen = false, showTeam = false }) {
+export function GameCard({ game, team, defaultOpen = false, showTeam = false, gameHref = null, onOpenGame }) {
   const fan = useFan()
   const key = gameKey(team, game)
   const visible = fan.visible(key)
@@ -18,8 +18,15 @@ export function GameCard({ game, team, defaultOpen = false, showTeam = false }) 
   const [replaying, setReplaying] = useState(false)
   const [poster, setPoster] = useState(false)
   const panelId = useId()
-  const canExpand = Boolean(game.id) && game.hasBoxscore !== false && (game.completed || game.state === 'in')
+  const isPlayed = game.completed || game.state === 'in'
+  const canExpand = Boolean(game.id) && game.hasBoxscore !== false && isPlayed
   const canCalendar = calendarGames([game]).length > 0
+  const hideTicketMemory = !visible && isPlayed && Boolean(ticket)
+  const openSharedGame = (event) => {
+    if (!onOpenGame || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    onOpenGame()
+  }
   return <article className={`game-card${isSameDay(game.date) ? ' today-card' : ''}`}>
     <div className="game-main">
       <div className="game-date">{formatDate(game.date, { withYear: true })}<small>{game.completed ? 'Final' : game.timeTbd ? 'TBD' : formatTime(game.date)} · Chicago time</small></div>
@@ -31,23 +38,24 @@ export function GameCard({ game, team, defaultOpen = false, showTeam = false }) 
         </div>
       </div>
       <div className="game-score">
-        {!visible && (game.completed || game.state === 'in') ? <button className="pixel-button" onClick={() => fan.reveal(key)}>Reveal score</button>
-          : game.completed || game.state === 'in' ? <><span className={game.state === 'in' ? 'livedot' : `badge ${game.result?.toLowerCase()}`}>{game.state === 'in' ? 'LIVE' : game.result ?? 'F'}</span><strong>{game.ourScore ?? '—'}–{game.theirScore ?? '—'}</strong>{game.state === 'in' ? <small>{game.detail}</small> : null}</>
+        {!visible && isPlayed ? <button className="pixel-button" onClick={() => fan.reveal(key)}>Reveal score</button>
+          : isPlayed ? <><span className={game.state === 'in' ? 'livedot' : `badge ${game.result?.toLowerCase()}`}>{game.state === 'in' ? 'LIVE' : game.result ?? 'F'}</span><strong>{game.ourScore ?? '—'}–{game.theirScore ?? '—'}</strong>{game.state === 'in' ? <small>{game.detail}</small> : null}</>
           : <span>{isCancelled(game) || /delay/i.test(game.detail ?? '') ? game.detail : 'Upcoming'}</span>}
       </div>
     </div>
     <div className="game-actions">
       <button className="text-button" onClick={() => setPoster(true)}>Make poster</button>
       {game.completed && canExpand ? <button className="text-button" onClick={() => setReplaying(true)}>Relive game</button> : null}
-      <button className="text-button" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>{ticket ? '★ Edit ticket' : '+ Collect ticket'}</button>
+      {!hideTicketMemory && <button className="text-button" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>{ticket ? '★ Edit ticket' : '+ Collect ticket'}</button>}
       {canCalendar ? <button className="text-button" onClick={() => downloadCalendar(team, [game])}>Add to calendar</button> : null}
-      {canExpand ? <button className="text-button" aria-expanded={open && visible} aria-controls={panelId} onClick={() => { if (!visible) fan.reveal(key); setOpen((v) => !visible || !v) }}>{open && visible ? '− Hide' : '+ Show'} boxscore</button> : null}
+      {gameHref ? <a className="text-button" href={gameHref} onClick={openSharedGame}>View game</a>
+        : canExpand ? <button className="text-button" aria-expanded={open && visible} aria-controls={panelId} onClick={() => { if (!visible) fan.reveal(key); setOpen((v) => !visible || !v) }}>{open && visible ? '− Hide' : '+ Show'} boxscore</button> : null}
       <VideoLinks team={team} game={game} />
     </div>
-    {editing ? <TicketEditor key={key} team={team} game={game} onClose={() => setEditing(false)} /> : null}
+    {editing && !hideTicketMemory ? <TicketEditor key={key} team={team} game={game} onClose={() => setEditing(false)} /> : null}
     {poster ? <GamePoster team={team} game={game} onClose={() => setPoster(false)} /> : null}
     {replaying ? <LiveGameCenter key={`replay-${game.id}`} team={team} eventId={game.id} initialMode="replay" onClose={() => setReplaying(false)} /> : null}
-    {canExpand && open && visible && !replaying ? <div id={panelId} className="game-detail-reveal"><LiveGameCenter team={team} eventId={game.id} live={game.state === 'in'} /></div> : null}
+    {!gameHref && canExpand && open && visible && !replaying ? <div id={panelId} className="game-detail-reveal"><LiveGameCenter team={team} eventId={game.id} live={game.state === 'in'} /></div> : null}
   </article>
 }
 

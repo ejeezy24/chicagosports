@@ -93,11 +93,11 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
     if (group) setOpenMonths((current) => current.has(group.label) ? current : new Set([...current, group.label]))
   }, [gameId, monthGroups])
 
-  useEffect(() => {
-    if (!state.data || !gameId) return
-    const selected = withScores.find((game) => String(game.id) === String(gameId))
-    if (!selected) onGameChange(null)
-  }, [gameId, onGameChange, state.data, withScores])
+  const missingSelectedGame = Boolean(
+    state.data &&
+    gameId &&
+    !withScores.some((game) => String(game.id) === String(gameId)),
+  )
   const toggleMonth = (label) => setOpenMonths((current) => {
     const next = new Set(current)
     if (next.has(label)) next.delete(label)
@@ -183,6 +183,12 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
                   <details className="schedule-calendar-help"><summary>Calendar export details</summary><p className="micro-note">Downloads include known start times and omit postponed or cancelled games. They do not update automatically.</p></details>
                 </div>
               </details>
+              {missingSelectedGame ? (
+                <div className="note" role="status">
+                  Game not found in this schedule.{' '}
+                  <button className="text-button" onClick={() => onGameChange(null)}>Back to schedule</button>
+                </div>
+              ) : null}
               {!games.length ? <div className="state">No games match these filters. Try another opponent or clear the filters.</div> : null}
               {partial ? <p className="note">Partial archive: season totals are unavailable.</p> : null}
               {state.data?.source ? (
@@ -260,7 +266,9 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
     copyRequest.current += 1
   }, [])
   const rowRef = useRef(null)
-  const hasBoxscore = game.hasBoxscore !== false && (game.completed || game.state === 'in')
+  const isPlayed = game.completed || game.state === 'in'
+  const hideTicketMemory = !visible && isPlayed && Boolean(fan.tickets[ticketKey])
+  const hasBoxscore = game.hasBoxscore !== false && isPlayed
   const preview = !game.completed && game.state !== 'in' && game.state !== 'post' ? previewDetails(game, team) : null
   const canExpand = Boolean(game.id && (hasBoxscore || preview))
   const open = canExpand && selected
@@ -377,17 +385,19 @@ const GameRow = memo(function GameRow({ game, team, selected, onGameChange }) {
     </div>
 
     <div className="game-actions schedule-ticket-actions">
-      <button className="text-button" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>
-        <Ticket size={15} aria-hidden="true" />
-        {fan.tickets[ticketKey] ? '★ Edit ticket' : <><span className="sr-only">+ </span>Collect ticket</>}
-      </button>
+      {!hideTicketMemory && (
+        <button className="text-button" aria-expanded={editing} onClick={() => setEditing((value) => !value)}>
+          <Ticket size={15} aria-hidden="true" />
+          {fan.tickets[ticketKey] ? '★ Edit ticket' : <><span className="sr-only">+ </span>Collect ticket</>}
+        </button>
+      )}
       <button className="text-button" onClick={() => setPoster(true)}><Image size={15} aria-hidden="true" />Make poster</button>
       {game.completed && hasBoxscore ? <button className="text-button" onClick={() => setReplaying(true)}><RotateCcw size={15} aria-hidden="true" />Relive game</button> : null}
       <VideoLinks team={team} game={game} />
     </div>
     {poster ? <GamePoster team={team} game={game} onClose={() => setPoster(false)} /> : null}
     {replaying ? <LiveGameCenter key={`replay-${game.id}`} team={team} eventId={game.id} initialMode="replay" onClose={() => setReplaying(false)} /> : null}
-    {editing ? <TicketEditor team={team} game={game} onClose={() => setEditing(false)} /> : null}
+    {editing && !hideTicketMemory ? <TicketEditor team={team} game={game} onClose={() => setEditing(false)} /> : null}
     {open && !replaying ? (
       <div id={panelId} className="game-detail-reveal">
         <div className="game-detail-tools">

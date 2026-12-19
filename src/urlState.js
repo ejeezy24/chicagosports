@@ -5,13 +5,17 @@
 // useUrlSync.js instead.
 
 import { TEAMS, teamByKey } from './teams.js'
-import { DEFAULT_TAB, isTab } from './tabs.js'
+import { DEFAULT_TAB, GLOBAL_TABS, isTab } from './tabs.js'
 import { clampSeason, currentSeasonFor } from './seasons.js'
 
 export const DEFAULT_TEAM = 'bears'
+export const DEFAULT_LANDING_TAB = 'tonight'
+export const TONIGHT_RANGES = ['today', 'tomorrow', 'weekend']
 export const ARCHIVE_VIEWS = ['story', 'compare', 'history', 'records', 'rivalries', 'search', 'favorites']
 
 const isTeamKey = (key) => TEAMS.some((t) => t.key === key)
+const isGlobalTab = (tab) => GLOBAL_TABS.some((entry) => entry.id === tab)
+const validGameId = (gameId) => /^[A-Za-z0-9_-]{1,80}$/.test(String(gameId ?? ''))
 
 /**
  * Only the parameters that are present *and* valid. Nothing is defaulted here —
@@ -47,6 +51,9 @@ export function parseParams(search) {
   const seasonType = params.get('type')
   if (seasonType && /^[1-3]$/.test(seasonType)) out.seasonType = Number(seasonType)
 
+  const range = params.get('range')
+  if (range && TONIGHT_RANGES.includes(range)) out.range = range
+
   return out
 }
 
@@ -64,18 +71,29 @@ export function parseParams(search) {
  */
 export function resolveState(search, storedTeamKey, now = new Date()) {
   const params = parseParams(search)
+  const validStored = isTeamKey(storedTeamKey) ? storedTeamKey : null
 
-  const teamKey = params.tab === 'coach' ? 'bears' : params.teamKey ?? (isTeamKey(storedTeamKey) ? storedTeamKey : DEFAULT_TEAM)
+  const teamKey = params.tab === 'coach'
+    ? 'bears'
+    : params.teamKey ?? validStored ?? DEFAULT_TEAM
   const team = teamByKey(teamKey)
 
   const season =
     params.season !== undefined ? clampSeason(team, params.season, now) : currentSeasonFor(team, now)
 
-  const tab = params.tab ?? (params.gameId || params.seasonType ? 'schedule' : DEFAULT_TAB)
+  const hasClubIntent = Boolean(params.teamKey || params.season !== undefined || validStored)
+  const tab = params.tab
+    ?? (params.gameId || params.seasonType
+      ? 'schedule'
+      : hasClubIntent
+        ? DEFAULT_TAB
+        : DEFAULT_LANDING_TAB)
+
   return {
     teamKey,
     season,
     tab,
+    range: tab === 'tonight' ? params.range ?? 'today' : 'today',
     archiveView: tab === 'archive' ? params.archiveView ?? 'story' : 'story',
     seasonType: tab === 'schedule' && team.seasonTypes.some((type) => type.id === params.seasonType) ? params.seasonType : 2,
     gameId: tab === 'schedule' ? params.gameId ?? null : null,
@@ -92,27 +110,38 @@ export function resolveState(search, storedTeamKey, now = new Date()) {
 export function toSearch(state, base = '') {
   const params = new URLSearchParams(base)
 
-  for (const key of ['team', 'season', 'tab', 'older', 'view', 'type', 'game']) params.delete(key)
+  for (const key of ['team', 'season', 'tab', 'range', 'older', 'view', 'type', 'game']) params.delete(key)
   const extras = params.toString()
 
   const mine = new URLSearchParams()
-  mine.set('team', state.teamKey)
-  mine.set('season', String(state.season))
-  mine.set('tab', state.tab)
-  if (state.tab === 'archive' && state.archiveView && state.archiveView !== 'story') mine.set('view', state.archiveView)
-  if (state.tab === 'schedule' && state.seasonType && state.seasonType !== 2) mine.set('type', String(state.seasonType))
-  if (state.tab === 'schedule' && state.gameId) mine.set('game', state.gameId)
-  if (state.includeOlder) mine.set('older', '1')
+  if (isGlobalTab(state.tab)) {
+    mine.set('tab', state.tab)
+    if (state.tab === 'tonight' && state.range && state.range !== 'today') mine.set('range', state.range)
+  } else {
+    mine.set('team', state.teamKey)
+    mine.set('season', String(state.season))
+    mine.set('tab', state.tab)
+    if (state.tab === 'archive' && state.archiveView && state.archiveView !== 'story') mine.set('view', state.archiveView)
+    if (state.tab === 'schedule' && state.seasonType && state.seasonType !== 2) mine.set('type', String(state.seasonType))
+    if (state.tab === 'schedule' && state.gameId) mine.set('game', state.gameId)
+    if (state.includeOlder) mine.set('older', '1')
+  }
 
   return `?${mine.toString()}${extras ? `&${extras}` : ''}`
 }
 
 export function gameLink(href, gameId) {
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(gameId ?? ''))) return null
+  if (!validGameId(gameId)) return null
   try {
     const url = new URL(href)
-    url.searchParams.set('game', String(gameId))
-    return url.href
+    const state = resolveState(url.search, null)
+    const next = {
+      ...state,
+      tab: 'schedule',
+      gameId: String(gameId),
+      seasonType: state.tab === 'schedule' ? state.seasonType : 2,
+    }
+    return `${url.origin}${url.pathname}${toSearch(next, url.search)}${url.hash}`
   } catch {
     return null
   }

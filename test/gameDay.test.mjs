@@ -12,8 +12,9 @@ test('scoreboard destinations use event seasons and safely recover legacy cached
   assert.equal(linked.tab, 'schedule')
   assert.equal(scoreboardDestination({ teamKey: 'bulls', eventId: 'old', date: '2025-10-22T00:00:00Z' }, now).season, 2026)
   assert.equal(scoreboardDestination({ teamKey: 'bears', eventId: 'playoff', date: '2026-01-12T01:00:00Z' }, now).season, 2025)
-  assert.equal(scoreboardDestination({ teamKey: 'cubs', eventId: '<bad>', eventSeason: 'wrong', seasonType: 99 }, now).gameId, null)
-  assert.equal(scoreboardDestination({ teamKey: 'missing' }, now), null)
+  assert.equal(scoreboardDestination({ teamKey: 'cubs', eventId: '<bad>', eventSeason: 'wrong', seasonType: 99 }, now), null)
+  assert.equal(scoreboardDestination({ teamKey: 'cubs', eventId: '', eventSeason: 2026, seasonType: 2 }, now), null)
+  assert.equal(scoreboardDestination({ teamKey: 'missing', eventId: 'g1' }, now), null)
   assert.equal(scoreboardDestination(null, now), null)
 })
 

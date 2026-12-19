@@ -76,20 +76,20 @@ test('a schedule outage keeps saved results available with a source label', asyn
   })
   await page.goto('/?team=cubs')
   const panel = page.locator('#panel-overview')
-  await expect.poll(() => [...paths]).toEqual(['proxy', 'direct'])
+  await expect.poll(() => [...paths]).toEqual(['proxy'])
   await expect(panel).toContainText('Saved results')
   await expect(panel.locator('.kpi-record')).toContainText(/89[–-]73/)
   await expect(panel.getByRole('slider')).toHaveCount(2)
 })
 
-test('a successful empty schedule never substitutes saved stats', async ({ page }) => {
+test('an empty live schedule falls back to exact-scope saved results with a status notice', async ({ page }) => {
   await page.route(cubsSchedule, route => route.fulfill({ json: { events: [] } }))
   await page.goto('/?team=cubs')
   const panel = page.locator('#panel-overview')
-  await expect(panel).toContainText('No completed games')
-  await expect(panel).not.toContainText('Saved results')
-  await expect(panel.locator('.kpi-record')).toHaveCount(0)
-  await expect(panel.getByRole('slider')).toHaveCount(0)
+  await expect(panel).toContainText('Live schedule returned no games; showing saved results')
+  await expect(panel).toContainText('captured')
+  await expect(panel.getByRole('button', { name: 'Refresh results' })).toBeVisible()
+  await expect(panel.locator('.kpi-record')).toContainText(/89[–-]73/)
 })
 
 test('spoiler-free mode hides the record and plots until this season is revealed', async ({ page }) => {
