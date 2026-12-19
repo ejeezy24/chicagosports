@@ -6,6 +6,8 @@ import { prepareStandings, sortStandings } from '../standingsMetrics.js'
 import { useAsync } from '../useAsync.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { ClubLogo } from './ClubLogo.jsx'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import standingsRadar from './standingsRadar.frag?raw'
 import { Async, Panel } from './ui.jsx'
 import './club-panels.css'
 
@@ -129,15 +131,111 @@ function DivisionRace({ group, rival, hockey, setRival }) {
   )
 }
 
+function radarPoint(index, count, value, radius) {
+  const angle = (index / count) * Math.PI * 2
+  return [100 + Math.sin(angle) * radius * value, 100 - Math.cos(angle) * radius * value]
+}
+
+function StandingsRadar({ axes, own, rival, rivalIndex, focusAxis, setFocusAxis }) {
+  const count = axes.length
+  const vectors = useMemo(() => {
+    const ownArr = new Float32Array(6)
+    const rivalArr = new Float32Array(6)
+    axes.forEach((axis, i) => {
+      ownArr[i] = axis.ownNorm
+      rivalArr[i] = axis.rivalNorm
+    })
+    return { ownArr, rivalArr }
+  }, [axes])
+
+  const uniforms = useMemo(() => ({
+    uOwn: vectors.ownArr,
+    uRival: vectors.rivalArr,
+    uCount: count,
+    uFocus: [rivalIndex, focusAxis ?? -1],
+  }), [vectors, count, rivalIndex, focusAxis])
+
+  const radius = 74
+  const ownPoly = axes.map((axis, i) => radarPoint(i, count, axis.ownNorm, radius).join(',')).join(' ')
+  const rivalPoly = axes.map((axis, i) => radarPoint(i, count, axis.rivalNorm, radius).join(',')).join(' ')
+  const active = focusAxis !== null ? axes[focusAxis] : null
+
+  return (
+    <div className="standings-radar" onPointerLeave={() => setFocusAxis(null)}>
+      <ShaderCanvas className="standings-radar-gl" fragment={standingsRadar} uniforms={uniforms} />
+      <div className="standings-radar-stage">
+        <svg className="standings-radar-svg" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          {[0.25, 0.5, 0.75, 1].map(ring => (
+            <circle key={ring} cx="100" cy="100" r={radius * ring} className="radar-ring" />
+          ))}
+          {axes.map((axis, i) => {
+            const [x, y] = radarPoint(i, count, 1, radius)
+            return <line key={axis.label} x1="100" y1="100" x2={x} y2={y} className="radar-spoke"
+              data-active={focusAxis === i} />
+          })}
+          <polygon points={rivalPoly} className="radar-poly rival" />
+          <polygon points={ownPoly} className="radar-poly own" />
+        </svg>
+        {axes.map((axis, i) => {
+          const angle = (i / count) * Math.PI * 2
+          const left = 50 + Math.sin(angle) * 43.5
+          const top = 50 - Math.cos(angle) * 43.5
+          return (
+            <button
+              key={axis.label}
+              type="button"
+              className="standings-radar-label"
+              data-active={focusAxis === i}
+              style={{ left: left + '%', top: top + '%' }}
+              aria-label={`${axis.label}: ${own.abbr || own.team} ${axis.format(axis.left)}, ${rival.abbr || rival.team} ${axis.format(axis.right)}`}
+              onPointerEnter={() => setFocusAxis(i)}
+              onFocus={() => setFocusAxis(i)}
+              onBlur={() => setFocusAxis(prev => prev === i ? null : prev)}
+              onClick={() => setFocusAxis(prev => prev === i ? null : i)}
+            >
+              {axis.short}
+            </button>
+          )
+        })}
+      </div>
+      {active && (
+        <div className="standings-radar-readout" aria-hidden="true">
+          <span>{active.short}</span>
+          <b className="own">{active.format(active.left)}</b>
+          <i>vs</i>
+          <b className="rival">{active.format(active.right)}</b>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Comparison({ groups, own, rival, setRival, team }) {
+  const [focusAxis, setFocusAxis] = useState(null)
   const unit = { mlb: 'Runs', nhl: 'Goals' }[team.league] ?? 'Points'
-  const metrics = [
-    [team.league === 'nhl' ? 'Standings points' : 'Win percentage', own.race, rival.race, team.league === 'nhl' ? String : percent],
-    [unit + ' scored / game', own.forRate, rival.forRate, decimal],
-    [unit + ' allowed / game', own.againstRate, rival.againstRate, decimal],
-    ['Home win rate', own.values.home, rival.values.home, percent],
-    ['Away win rate', own.values.away, rival.values.away, percent],
-  ].filter(([, left, right]) => Number.isFinite(left) && Number.isFinite(right))
+  const allRows = useMemo(() => groups.flatMap(group => group.rows), [groups])
+  const metrics = useMemo(() => {
+    const maxOf = (pick, floor) => Math.max(floor, ...allRows.map(pick).filter(Number.isFinite))
+    const maxRace = team.league === 'nhl' ? maxOf(row => row.race, 1) : 1
+    const maxFor = maxOf(row => row.forRate, 1)
+    const maxAgainst = maxOf(row => row.againstRate, 1)
+    const normalize = (value, ceiling) => Math.max(0.08, Math.min(1, value / Math.max(0.0001, ceiling)))
+    return [
+      [team.league === 'nhl' ? 'Standings points' : 'Win percentage', own.race, rival.race, team.league === 'nhl' ? String : percent, team.league === 'nhl' ? 'PTS' : 'WIN%', maxRace],
+      [unit + ' scored / game', own.forRate, rival.forRate, decimal, { mlb: 'RS/G', nhl: 'GF/G' }[team.league] ?? 'PF/G', maxFor],
+      [unit + ' allowed / game', own.againstRate, rival.againstRate, decimal, { mlb: 'RA/G', nhl: 'GA/G' }[team.league] ?? 'PA/G', maxAgainst],
+      ['Home win rate', own.values.home, rival.values.home, percent, 'HOME', 1],
+      ['Away win rate', own.values.away, rival.values.away, percent, 'AWAY', 1],
+    ].filter(([, left, right]) => Number.isFinite(left) && Number.isFinite(right))
+      .map(([label, left, right, format, short, ceiling]) => ({
+        label, left, right, format, short,
+        ownNorm: normalize(left, ceiling),
+        rivalNorm: normalize(right, ceiling),
+      }))
+  }, [allRows, own, rival, team.league, unit])
+  const rivalIndex = Math.max(0, allRows.findIndex(row => row.key === rival.key))
+  const activeAxis = focusAxis !== null && focusAxis < metrics.length ? focusAxis : null
+
   return (
     <section className="club-card">
       <div className="club-heading">
@@ -161,9 +259,25 @@ function Comparison({ groups, own, rival, setRival, team }) {
           </span>
         ))}
       </div>
+      {metrics.length >= 3 && (
+        <StandingsRadar
+          axes={metrics}
+          own={own}
+          rival={rival}
+          rivalIndex={rivalIndex}
+          focusAxis={activeAxis}
+          setFocusAxis={setFocusAxis}
+        />
+      )}
       <ChartSurface key={rival.key} className="standings-bars">
-        {metrics.map(([label, left, right, format], i) => (
-          <div key={label} className="standings-metric">
+        {metrics.map(({ label, left, right, format }, i) => (
+          <div
+            key={label}
+            className="standings-metric"
+            data-active={activeAxis === i}
+            onPointerEnter={() => setFocusAxis(i)}
+            onPointerLeave={() => setFocusAxis(prev => prev === i ? null : prev)}
+          >
             <b>{format(left)}</b> {label} <b>{format(right)}</b>
             <span style={{ '--delay': i * 60 + 'ms' }}>
               <i style={{ width: left / (left + right || 1) * 100 + '%' }} />

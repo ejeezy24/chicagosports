@@ -1,7 +1,10 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import { ChartColumn, ChartSpline, ChevronDown } from 'lucide-react'
 import { scoringGroups } from '../analytics.js'
 import { formatDate } from '../format.js'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import performanceWave from './performanceWave.frag?raw'
+import scoringBars from './scoringBars.frag?raw'
 
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' })
 const signed = n => n > 0 ? '+' + n : String(n)
@@ -158,6 +161,18 @@ function TrendPlot({ series, onGame }) {
     const i = Math.round(k * end / Math.max(1, n - 1))
     return { i, text: dateLabel(series[i].game) }
   })
+  const shaderData = useMemo(() => {
+    const count = Math.min(192, series.length)
+    const actual = new Float32Array(192)
+    const expected = new Float32Array(192)
+    const lastSample = Math.max(0, count - 1)
+    for (let i = 0; i < count; i++) {
+      const src = count === series.length ? i : Math.round(i * end / Math.max(1, lastSample))
+      actual[i] = 1 - scale.y(series[src].net)
+      expected[i] = 1 - scale.y(series[src].expectedNet)
+    }
+    return { actual, expected, last: lastSample, zero: 1 - scale.y(0) }
+  }, [series, end, scale])
   return (
     <Plot label="Season performance by game. Press Enter for game details." onSelect={d => onGame(d.game)} scale={scale} data={series} labels={labels}
       describe={d => 'Game ' + d.played + ', ' + formatDate(d.game.date) + ', ' + d.game.opponent.name + ', ' + signed(d.net) + ' games vs .500, expected ' + signed(d.expectedNet.toFixed(1))}
@@ -171,13 +186,23 @@ function TrendPlot({ series, onGame }) {
         const line = path('net')
         const index = active ?? end
         return <>
+          {end > 0 && <ShaderCanvas className="analytics-gl" fragment={performanceWave} uniforms={{
+            uActual: shaderData.actual,
+            uExpected: shaderData.expected,
+            uLast: shaderData.last,
+            uZero: shaderData.zero,
+            uFocus: [x(index), 1 - scale.y(series[index].net)],
+            uFocusExp: 1 - scale.y(series[index].expectedNet),
+            uInspect: Number(active !== null),
+            uPrimary: [0.12, 0.62, 1.0],
+          }} />}
           <div className="trend-layer" aria-hidden="true">
             <svg className="trend-graph" viewBox="0 0 800 200" preserveAspectRatio="none" fill="none">
               <defs><linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--blue)" stopOpacity=".22" />
                 <stop offset="100%" stopColor="var(--blue)" stopOpacity=".012" />
               </linearGradient></defs>
-              {end > 0 && <path d={line + ' L800,200 L0,200 Z'} fill={'url(#' + fill + ')'} />}
+              {end > 0 && <path className="trend-fill" d={line + ' L800,200 L0,200 Z'} fill={'url(#' + fill + ')'} />}
               <path d={path('expectedNet')} stroke="#8b9bb5" strokeWidth="2.2" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
               <path d={line} stroke="var(--blue)" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
@@ -216,6 +241,16 @@ export function ScoringChart({ games, unit }) {
   const groups = scoringGroups(games, grouping)
   const scale = axis(0, Math.max(1, ...groups.flatMap(item => [item.scored, item.allowed])))
   const labels = groups.map(({ label }, i) => ({ i, text: label }))
+  const scoredArr = useMemo(() => {
+    const arr = new Float32Array(32)
+    groups.slice(0, 32).forEach((d, i) => { arr[i] = 1 - scale.y(d.scored) })
+    return arr
+  }, [groups, scale])
+  const allowedArr = useMemo(() => {
+    const arr = new Float32Array(32)
+    groups.slice(0, 32).forEach((d, i) => { arr[i] = 1 - scale.y(d.allowed) })
+    return arr
+  }, [groups, scale])
   return (
     <section className="analytics-card chart-card">
       <ChartHead icon={ChartColumn} title={unit + 's per game'} label="Scoring breakdown"
@@ -229,16 +264,29 @@ export function ScoringChart({ games, unit }) {
           <strong>{d.label} · {d.played} {d.played === 1 ? 'game' : 'games'}</strong>
           <span>Scored <b>{d.scored.toFixed(2)}</b></span><span>Allowed <b>{d.allowed.toFixed(2)}</b></span>
         </>}>
-        {(x, active) => (
-          <div className="bar-groups">
-            {groups.map((d, i) => (
-              <div className="bar-pair" key={i} style={{ '--bar-delay': i * 40 + 'ms' }} data-muted={active !== null && active !== i}>
-                <span style={{ height: percent(1 - scale.y(d.scored)) }} />
-                <span style={{ height: percent(1 - scale.y(d.allowed)) }} />
-              </div>
-            ))}
-          </div>
-        )}
+        {(x, active) => {
+          const focusIndex = active ?? Math.max(0, groups.length - 1)
+          const focusY = Math.max(scoredArr[focusIndex] ?? 0, allowedArr[focusIndex] ?? 0)
+          return <>
+            {groups.length <= 32 && <ShaderCanvas className="analytics-gl bars-gl" fragment={scoringBars} uniforms={{
+              uScored: scoredArr,
+              uAllowed: allowedArr,
+              uCount: groups.length,
+              uFocusIndex: focusIndex,
+              uInspect: Number(active !== null),
+              uFocus: [x(focusIndex), focusY],
+              uPrimary: [0.12, 0.62, 1.0],
+            }} />}
+            <div className="bar-groups">
+              {groups.map((d, i) => (
+                <div className="bar-pair" key={i} style={{ '--bar-delay': i * 40 + 'ms' }} data-muted={active !== null && active !== i}>
+                  <span style={{ height: percent(1 - scale.y(d.scored)) }} />
+                  <span style={{ height: percent(1 - scale.y(d.allowed)) }} />
+                </div>
+              ))}
+            </div>
+          </>
+        }}
       </Plot> : <p>Game dates unavailable. Select “By venue” to compare scores.</p>}
     </section>
   )

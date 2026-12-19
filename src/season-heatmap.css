@@ -10,13 +10,21 @@
 }
 .heatmap-view .list-toolbar button:hover:enabled, .heatmap-view .schedule-filter-bar button:hover,
 .heatmap-view .heat-detail > button:hover { border-color: var(--spot); }
-.heatmap-view .list-toolbar { background: #f6f8fc; padding: 7px var(--pad); gap: 6px; border-block: var(--card-border); }
-.heatmap-view .list-toolbar button { background: white; border: var(--card-border); color: var(--ink); }
+.heatmap-view .list-toolbar { background: #08182e; color: #d8eaff; padding: 7px var(--pad); gap: 6px; border-block: var(--card-border); }
+.heatmap-view .list-toolbar button { background: #102845; border: 1px solid #3acbff44; color: #9feaff; }
 .heatmap-view .schedule-calendar-help { margin: 0 var(--pad); }
 .heatmap-view .schedule-calendar-help summary { font-size: 12px; font-weight: 550; color: var(--muted); }
 .heatmap-view .summary { margin: 0 var(--pad); }
 .heatmap-view .heatmap {
-  --heat-gap: 6px; padding: 0 var(--pad) 18px; margin-top: 18px; border-top: var(--card-border);
+  --heat-gap: 6px;
+  --ink: #eef7ff;
+  --muted: #aec3dc;
+  --heat-line: 1px solid #57ceff36;
+  padding: 0 var(--pad) 18px;
+  margin-top: 18px;
+  border-top: var(--heat-line);
+  background: radial-gradient(ellipse at 5% 0%, #0b2844, transparent 48%), #071122;
+  font-variant-numeric: tabular-nums;
 }
 .heatmap-view .heat-legend {
   margin: 0; display: flex; align-items: center; justify-content: space-between;
@@ -29,9 +37,43 @@
   font: 620 12px/1.25 var(--font-body);
 }
 .heat-ranges b { text-align: center; border-radius: 4px; padding: 5px 3px; font-weight: 670; }
+.season-pulse {
+  border: var(--heat-line);
+  border-radius: 12px;
+  background: linear-gradient(120deg, #0b2036, #060f20 70%);
+  box-shadow: inset 0 1px #ffffff0d;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.season-pulse :is(header,footer) {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 5px 14px; font-size: 12px; line-height: 1.4; color: #d7eaff;
+}
+.season-pulse footer { font-size: 11px; color: var(--muted); }
+.season-pulse h3 { font: 680 15px/1.3 var(--font-body); margin: 0; color: var(--ink); }
+.season-pulse b { color: #4fffe1; margin-left: 5px; }
+.season-pulse b[data-sign="-1"] { color: #ff8294; }
+.season-pulse b[data-sign="0"] { color: var(--ink); }
+.pulse-strip {
+  position: relative; height: clamp(88px, 10vw, 132px); margin-block: 10px;
+  cursor: crosshair; user-select: none; touch-action: pan-y;
+  background: linear-gradient(#87eaff75, #87eaff75) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, #79baff12 0 1px, transparent 1px 5%), #040e1d;
+  border-block: 1px solid #78cef526;
+}
+.pulse-strip:focus-visible { outline: 2px solid #78eeff; outline-offset: 3px; }
+.pulse-strip svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pulse-strip i {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff;
+  transform: translate(-50%, -50%); box-shadow: 0 0 0 4px #47eaff38, 0 0 14px #3cecff;
+}
+.pulse-strip i::after {
+  content: ''; position: absolute; top: 50%; left: 50%; height: 26px; width: 1px;
+  transform: translate(-50%, -50%); background: #f4ffffbb;
+}
 .heat-months { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0,1fr)); }
 .heat-month {
-  background: #f8fafc; border: var(--card-border); border-radius: 12px; padding: 15px; min-width: 0;
+  background: linear-gradient(145deg, #10253e, #091529); border: var(--heat-line); border-radius: 12px; padding: 15px; min-width: 0;
 }
 .heat-month header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .heat-month header h3 { margin: 0; font: 690 16px/1.35 var(--font-body); letter-spacing: -.03em; color: var(--ink); }
@@ -46,21 +88,26 @@
 .heat-month .heat-grid:not(:has(:nth-child(4))) { grid-template-columns: repeat(3,minmax(44px, 1fr)); }
 .heat-month .heat-tile {
   width: 100%; height: 51px; display: grid; place-content: center; gap: 3px;
-  background: #e5ebf4; color: #405775; border: 0; border-radius: 7px; box-shadow: none;
+  background: #152b43; color: #c4d7ef; border: 1px solid #a2ccff26; border-radius: 7px; box-shadow: none;
   font: 640 10px/1.15 var(--font-body); letter-spacing: .01em;
 }
 .heat-tile b { font: 710 15px/1.15 var(--font-body); letter-spacing: -.025em; }
-.heat-month .heat-tile.live { background: #fff4cc; color: #935000; }
-.heat-month .heat-tile.t { background: #617493; color: white; }
-.heatmap-view .heatmap .w[data-level="0"] { background: #c0f2de; color: #095540; }
-.heatmap-view .heatmap .w[data-level="1"] { background: #58d6aa; color: #00392d; }
-.heatmap-view .heatmap .w[data-level="2"] { background: #058058; color: white; }
-.heatmap-view .heatmap .w[data-level="3"] { background: #04503f; color: white; }
-.heatmap-view .heatmap .l[data-level="0"] { background: #ffdade; color: #912037; }
-.heatmap-view .heatmap .l[data-level="1"] { background: #ff8996; color: #5c1226; }
-.heatmap-view .heatmap .l[data-level="2"] { background: #ce3055; color: white; }
-.heatmap-view .heatmap .l[data-level="3"] { background: #871432; color: white; }
-.heat-month .heat-tile:is(:hover,:focus-visible,[aria-pressed=true]) { outline: 2px solid var(--spot); outline-offset: 2px; }
+.heat-month .heat-tile.live { background: #51350d; color: #ffdc7a; }
+.heat-month .heat-tile.t { background: #394e70; color: white; }
+.heatmap .w { --heat-glow: #11ffd5; }
+.heatmap .l { --heat-glow: #ff466a; }
+.heatmap-view .heatmap [data-level] {
+  box-shadow: inset 0 1px #ffffff1a, 0 0 10px color-mix(in srgb, var(--heat-glow) 9%, transparent);
+}
+.heatmap-view .heatmap .w[data-level="0"] { background: #103b40; color: #9effec; }
+.heatmap-view .heatmap .w[data-level="1"] { background: #106455; color: #e7fffa; }
+.heatmap-view .heatmap .w[data-level="2"] { background: #17be9c; color: #031e24; }
+.heatmap-view .heatmap .w[data-level="3"] { background: #52ffe0; color: #03232c; }
+.heatmap-view .heatmap .l[data-level="0"] { background: #431f35; color: #ffb5c3; }
+.heatmap-view .heatmap .l[data-level="1"] { background: #962344; color: #fff0f4; }
+.heatmap-view .heatmap .l[data-level="2"] { background: #ff5274; color: #280418; }
+.heatmap-view .heatmap .l[data-level="3"] { background: #ff9889; color: #300914; }
+.heat-month .heat-tile:is(:hover,:focus-visible,[aria-pressed=true]) { outline: 2px solid #e4faff; outline-offset: 2px; }
 .heatmap-view .heat-note { display: block; font-size: 12px; color: var(--muted); margin-top: 12px; }
 .heatmap-view > .panel > .heat-note { margin-inline: var(--pad); }
 .heat-detail { padding: 14px var(--pad) 0; scroll-margin-top: 74px; border-top: var(--card-border); outline-offset: -3px; }
@@ -77,6 +124,8 @@
   .heat-months { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 680px) {
+  .season-pulse { padding: 11px; }
+  .season-pulse header span { min-height: 2.8em; }
   .heatmap-view .heat-legend { align-items: flex-start; flex-direction: column; font-size: 12px; }
   .heat-months { grid-template-columns: 1fr; gap: 10px; }
   .heat-month { padding: 12px; }

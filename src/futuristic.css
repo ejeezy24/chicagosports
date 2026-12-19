@@ -1,0 +1,1332 @@
+/*
+ * Futuristic Cyber-Stadium Telemetry Theme
+ * Layered last so all club views, city views, and WebGL shader charts share
+ * a cohesive obsidian-glass aesthetic with luminous club accents and crisp contrast.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #050a14;
+  --panel: rgba(11, 20, 38, 0.84);
+  --panel-2: rgba(15, 27, 50, 0.78);
+  --panel-solid: #0b1426;
+  --paper: var(--panel-solid);
+  --paper-highlight: rgba(24, 44, 78, 0.55);
+  --line: #eaf3ff;
+  --ink: #ecf4ff;
+  --text: #ecf4ff;
+  --muted: #93a9c7;
+  --secondary: #93a9c7;
+  --dim: #738aa8;
+  --rule: rgba(110, 178, 255, 0.16);
+  --shadow: rgba(0, 5, 16, 0.65);
+  --scoreboard: #071020;
+  --scoreboard-ink: #f4f9ff;
+  --cyber-cyan: #24dcff;
+  --cyber-accent: #38a6ff;
+  --cyber-secondary: #ff5670;
+  --cyber-glow: rgba(36, 220, 255, 0.22);
+  --cyber-glass: rgba(10, 19, 36, 0.78);
+  --cyber-border: rgba(118, 192, 255, 0.19);
+  --cyber-border-strong: rgba(56, 212, 255, 0.48);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Club-tuned luminous neon palettes */
+.team-theme {
+  position: relative;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 75% 42% at 15% -5%, color-mix(in srgb, var(--cyber-accent) 18%, transparent), transparent 65%),
+    radial-gradient(ellipse 65% 38% at 88% 8%, color-mix(in srgb, var(--cyber-secondary) 14%, transparent), transparent 62%),
+    linear-gradient(rgba(105, 180, 255, 0.032) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(105, 180, 255, 0.032) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(180deg, #050a14 0%, #071020 45%, #040913 100%);
+  background-attachment: fixed;
+}
+
+.team-theme[data-club='cubs'] {
+  --cyber-accent: #359eff;
+  --cyber-secondary: #ff455b;
+  --cyber-glow: rgba(53, 158, 255, 0.28);
+}
+.team-theme[data-club='whitesox'] {
+  --cyber-accent: #8dd4ff;
+  --cyber-secondary: #34dcff;
+  --cyber-glow: rgba(141, 212, 255, 0.24);
+}
+.team-theme[data-club='bears'] {
+  --cyber-accent: #ff6e27;
+  --cyber-secondary: #2ecbff;
+  --cyber-glow: rgba(255, 110, 39, 0.26);
+}
+.team-theme[data-club='bulls'] {
+  --cyber-accent: #ff335a;
+  --cyber-secondary: #24dcff;
+  --cyber-glow: rgba(255, 51, 90, 0.26);
+}
+.team-theme[data-club='blackhawks'] {
+  --cyber-accent: #ff3b4f;
+  --cyber-secondary: #ffc13b;
+  --cyber-glow: rgba(255, 59, 79, 0.26);
+}
+
+.app {
+  --team: var(--cyber-accent);
+  --primary: var(--cyber-accent);
+  --ink: #edf4ff;
+  --navy: #060e1d;
+  --shell-muted: #98b0ce;
+  --shell-rule: rgba(118, 192, 255, 0.16);
+  --card-border: 1px solid var(--cyber-border);
+  --card-shadow:
+    0 14px 36px rgba(0, 6, 18, 0.52),
+    0 1px 0 rgba(180, 224, 255, 0.08) inset;
+  color: var(--ink);
+}
+
+a {
+  color: #6bc8ff;
+}
+a:hover {
+  color: #a6e1ff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyber-cyan);
+  outline-offset: 2px;
+}
+
+/* Global form controls */
+select,
+input:not([type='checkbox']):not([type='range']),
+textarea {
+  color: var(--ink);
+  background-color: rgba(8, 17, 34, 0.92);
+  border: 1px solid rgba(120, 188, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+select option {
+  background: #0a1426;
+  color: #edf4ff;
+}
+
+/* Top navigation shell */
+.site-top {
+  position: relative;
+  z-index: 30;
+  background: linear-gradient(180deg, rgba(6, 13, 28, 0.96), rgba(7, 16, 34, 0.92));
+  border-bottom: 1px solid rgba(72, 184, 255, 0.2);
+  box-shadow: 0 6px 26px rgba(0, 8, 24, 0.55);
+  backdrop-filter: blur(16px);
+}
+.site-wordmark button {
+  text-shadow: 0 0 22px rgba(48, 190, 255, 0.35);
+}
+.site-wordmark b {
+  color: var(--cyber-cyan);
+  text-shadow: 0 0 16px rgba(36, 220, 255, 0.55);
+}
+.city-links button {
+  color: #9cb4d2;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+.city-links button[aria-pressed='true'],
+.city-links button:hover {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(56, 210, 255, 0.4);
+}
+.city-links button[aria-pressed='true']::after {
+  height: 3px;
+  background: linear-gradient(90deg, var(--cyber-cyan), var(--cyber-accent));
+  box-shadow: 0 0 12px var(--cyber-cyan);
+}
+.score-switch {
+  color: #d6e7ff;
+}
+.score-switch input[type='checkbox'] {
+  background: rgba(56, 84, 126, 0.65);
+  border: 1px solid rgba(120, 188, 255, 0.25);
+}
+.score-switch input:checked {
+  background: linear-gradient(90deg, #167eff, #24dcff);
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.45);
+}
+
+/* Club selector strip */
+.club-strip {
+  position: relative;
+  z-index: 26;
+  background: rgba(8, 16, 32, 0.88);
+  border-bottom: 1px solid rgba(112, 180, 255, 0.14);
+  backdrop-filter: blur(14px);
+}
+.club-choice {
+  color: #a9bed8;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.club-choice:hover {
+  background: rgba(34, 62, 108, 0.35);
+  border-color: rgba(116, 190, 255, 0.24);
+  color: #ffffff;
+}
+.club-choice[aria-pressed='true'],
+[data-club='bears'] .club-choice[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--cyber-accent) 18%, rgba(12, 24, 48, 0.92));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--cyber-accent) 62%, #72dcff);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--cyber-accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.year-select,
+.chart-select {
+  background: rgba(10, 21, 42, 0.88);
+  color: #e6f2ff;
+  border: 1px solid rgba(118, 190, 255, 0.26);
+  box-shadow: 0 2px 10px rgba(0, 8, 22, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.year-select svg,
+.chart-select svg {
+  color: var(--cyber-cyan);
+}
+.year-select:hover,
+.chart-select:hover {
+  border-color: var(--cyber-border-strong);
+  box-shadow: 0 0 16px rgba(36, 220, 255, 0.2);
+}
+
+/* Club hero banner + live WebGL atmosphere */
+.team-dashboard {
+  background: #040c1a;
+  border-bottom: 1px solid color-mix(in srgb, var(--cyber-accent) 40%, rgba(56, 200, 255, 0.3));
+  box-shadow: 0 16px 40px rgba(0, 6, 18, 0.65);
+}
+.banner-image .hero-gl {
+  z-index: 2;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+}
+.banner-image::before {
+  background:
+    linear-gradient(99deg, #040b18 0%, color-mix(in srgb, var(--tone) 84%, #040b18) 28%, color-mix(in srgb, var(--tone) 56%, transparent) 44%, rgba(4, 11, 24, 0.35) 75%),
+    linear-gradient(to top, #040b18 0%, rgba(4, 11, 24, 0.18) 42%, transparent 72%);
+}
+.banner-crest {
+  filter: drop-shadow(0 0 22px var(--cyber-glow)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.65));
+}
+.banner-kicker {
+  color: #9de4ff;
+  text-shadow: 0 0 14px rgba(36, 220, 255, 0.45);
+}
+.banner-kicker span {
+  background: var(--cyber-cyan);
+  box-shadow: 0 0 8px var(--cyber-cyan);
+}
+.banner-text h2 {
+  text-shadow:
+    0 0 30px color-mix(in srgb, var(--cyber-accent) 45%, transparent),
+    0 4px 16px rgba(0, 5, 16, 0.72);
+}
+.club-details summary {
+  color: #cfe5ff;
+}
+.club-details summary:hover {
+  color: #ffffff;
+}
+.club-options {
+  border-top: 1px solid rgba(118, 192, 255, 0.18);
+}
+
+/* Primary team tab strip */
+.club-nav {
+  position: relative;
+  z-index: 25;
+  background: rgba(7, 15, 30, 0.9);
+  border-bottom: 1px solid rgba(110, 180, 255, 0.17);
+  box-shadow: 0 8px 24px rgba(0, 6, 18, 0.45);
+  backdrop-filter: blur(16px);
+}
+.tabs {
+  background: transparent;
+}
+.tabs button,
+.views-menu summary {
+  color: #92aac9;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+.tabs button:hover,
+.tabs button[aria-selected='true'],
+.views-menu summary:hover,
+.views-menu summary[data-active] {
+  color: #ffffff;
+  text-shadow: 0 0 14px var(--cyber-glow);
+}
+.tabs button[aria-selected='true'] svg,
+.views-menu summary[data-active] svg {
+  color: var(--cyber-cyan);
+}
+.tabs button[aria-selected='true']::after {
+  background: linear-gradient(90deg, var(--cyber-accent), var(--cyber-cyan));
+  box-shadow: 0 0 14px var(--cyber-accent);
+}
+#tab-coach {
+  color: #ff8f52;
+}
+#tab-coach svg {
+  color: #ff6e27;
+}
+#tab-coach[aria-selected='true']::after {
+  background: linear-gradient(90deg, #ff6e27, #ffb55c);
+  box-shadow: 0 0 14px rgba(255, 110, 39, 0.75);
+}
+.views-menu summary::before {
+  background: rgba(118, 192, 255, 0.18);
+}
+.views-menu > div {
+  background: rgba(9, 18, 35, 0.96);
+  border: 1px solid rgba(102, 186, 255, 0.28);
+  box-shadow: 0 18px 48px rgba(0, 5, 16, 0.8), 0 0 24px rgba(36, 220, 255, 0.12);
+  backdrop-filter: blur(18px);
+}
+.views-menu button {
+  background: transparent;
+  color: #c5d8f0;
+}
+.views-menu button[aria-pressed='true'],
+.views-menu button:hover {
+  background: color-mix(in srgb, var(--cyber-accent) 20%, rgba(16, 32, 62, 0.85));
+  color: #ffffff;
+}
+
+/* Segmented controls & subview bar */
+.segmented {
+  background: rgba(8, 17, 34, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.22);
+}
+.segmented button {
+  background: transparent;
+  color: #a9c0dc;
+  border-color: transparent;
+}
+.segmented button:hover {
+  background: rgba(40, 80, 140, 0.32);
+  color: #ffffff;
+}
+.segmented button[aria-pressed='true'] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cyber-accent) 85%, #0c44a8), var(--cyber-accent));
+  color: #ffffff;
+  box-shadow: 0 0 16px var(--cyber-glow);
+}
+
+/* Frosted glass cards & panels */
+.analytics-card,
+.app .panel,
+.club-card,
+.club-panels .panel > .state,
+.team-statistics .panel,
+.team-ranks,
+.archive-view .archive-body,
+.archive-view .archive-sheet,
+.archive-view .on-this-day,
+.club-feed-toolbar,
+.club-feed-lead,
+.club-feed-rail,
+.club-feed-card,
+.club-news .state,
+.club-news .spoiler-gate,
+#main-content > div > .spoiler-gate,
+:is(.schedule-view, .finder-view) > .panel,
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) > .panel {
+  background: linear-gradient(180deg, rgba(13, 24, 46, 0.86), rgba(8, 16, 32, 0.9));
+  border: 1px solid var(--cyber-border);
+  box-shadow: var(--card-shadow);
+  color: var(--ink);
+  backdrop-filter: blur(14px);
+}
+
+.analytics-card {
+  position: relative;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.analytics-card:hover {
+  border-color: rgba(102, 198, 255, 0.34);
+  box-shadow:
+    0 18px 42px rgba(0, 6, 20, 0.62),
+    0 0 24px rgba(36, 220, 255, 0.08),
+    0 1px 0 rgba(190, 232, 255, 0.14) inset;
+}
+
+/* Overview analytics palette & KPI telemetry cards */
+.analytics {
+  --blue: #22d3ff;
+  --vs: #ff4f6d;
+  --green: #14e6a3;
+  --red: #ff4c6a;
+  --secondary: #92aac9;
+  color: var(--ink);
+}
+[data-club='bears'] .analytics {
+  --blue: #ff7b33;
+  --vs: #28d4ff;
+}
+
+.analytics-metrics > section {
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--cyber-accent) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(14, 26, 50, 0.88), rgba(8, 16, 33, 0.92));
+}
+.analytics-metrics > section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyber-accent), var(--cyber-cyan), transparent);
+  opacity: 0.65;
+}
+.analytics-metrics h3 {
+  color: #8ca8cb;
+}
+.analytics-metrics h3 button {
+  color: #8ca8cb;
+}
+.analytics-metrics h3 button:hover {
+  color: var(--cyber-cyan);
+}
+.analytics-metrics strong {
+  color: #f4f9ff;
+  text-shadow: 0 0 24px rgba(56, 180, 255, 0.18);
+}
+.analytics-metrics small {
+  color: #93accb;
+}
+.kpi-spark {
+  color: var(--cyber-cyan);
+  filter: drop-shadow(0 0 8px rgba(36, 220, 255, 0.45));
+}
+.kpi-margin strong,
+.positive {
+  color: #20eba8;
+  text-shadow: 0 0 18px rgba(32, 235, 168, 0.25);
+}
+.kpi-margin .kpi-spark {
+  color: #20eba8;
+  filter: drop-shadow(0 0 8px rgba(32, 235, 168, 0.45));
+}
+.kpi-margin.is-negative strong,
+.kpi-margin.is-negative .kpi-spark,
+.negative {
+  color: #ff5670;
+  text-shadow: 0 0 18px rgba(255, 86, 112, 0.28);
+}
+.expected-ring {
+  color: #9c7dff;
+  filter: drop-shadow(0 0 12px rgba(156, 125, 255, 0.4));
+}
+.expected-ring circle:first-child {
+  stroke: rgba(156, 125, 255, 0.2);
+}
+
+.form-W {
+  --form-bg: rgba(16, 224, 156, 0.18);
+  --form-ink: #34f5b4;
+}
+.form-L {
+  --form-bg: rgba(255, 70, 102, 0.2);
+  --form-ink: #ff6b84;
+}
+.form-T {
+  --form-bg: rgba(142, 168, 204, 0.2);
+  --form-ink: #c6d7ee;
+}
+.form-sequence button,
+.recent-result > b {
+  border: 1px solid color-mix(in srgb, var(--form-ink) 35%, transparent);
+}
+.form-sequence button:hover {
+  background: var(--form-ink);
+  color: #04101f;
+  box-shadow: 0 0 12px var(--form-ink);
+}
+
+/* Overview Shader Charts (PerformanceChart & ScoringChart) */
+.analytics-head h3 {
+  color: #f0f6ff;
+}
+.analytics-head h3 svg {
+  color: var(--cyber-cyan);
+  filter: drop-shadow(0 0 8px rgba(36, 220, 255, 0.45));
+}
+.analytics-link {
+  color: #6bc8ff;
+}
+.analytics-link:hover {
+  color: #b4e6ff;
+}
+.plot-key {
+  color: #9bb3d1;
+}
+.key-line {
+  border-top-color: var(--cyber-cyan);
+  box-shadow: 0 0 8px var(--cyber-cyan);
+}
+.key-dash {
+  border-top-color: #9c7dff;
+}
+.key-square {
+  background: var(--cyber-cyan);
+  box-shadow: 0 0 8px rgba(36, 220, 255, 0.55);
+}
+.key-square.against {
+  background: #ff4f6d;
+  box-shadow: 0 0 8px rgba(255, 79, 109, 0.55);
+}
+
+.analytics-plot {
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 85% 95% at 50% 100%, rgba(20, 84, 168, 0.22), transparent 70%),
+    linear-gradient(180deg, #050d1e 0%, #071429 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(94, 178, 255, 0.24),
+    inset 0 0 28px rgba(4, 14, 34, 0.85);
+}
+.analytics-gl {
+  border-radius: 9px;
+  z-index: 0;
+}
+.analytics-gl[data-ready='true'] ~ .trend-layer .trend-fill {
+  opacity: 0.04;
+}
+.analytics-gl[data-ready='true'] ~ .trend-layer path {
+  opacity: 0.48;
+}
+.bars-gl[data-ready='true'] ~ .bar-groups .bar-pair span {
+  background: transparent;
+  border: 1px solid rgba(110, 225, 255, 0.16);
+  border-bottom: 0;
+}
+.bars-gl[data-ready='true'] ~ .bar-groups .bar-pair span + span {
+  border-color: rgba(255, 118, 145, 0.18);
+}
+
+.axis-rule {
+  border-top-color: rgba(120, 178, 255, 0.15);
+  color: #88a4c7;
+  z-index: 1;
+}
+.axis-rule.baseline {
+  border-top-color: rgba(124, 198, 255, 0.36);
+}
+.axis-label {
+  color: #8ea7c7;
+}
+.trend-layer,
+.bar-groups {
+  z-index: 1;
+}
+.trend-point {
+  background: #071429;
+  border-color: var(--cyber-cyan);
+  box-shadow: 0 0 8px rgba(36, 220, 255, 0.55);
+}
+.plot-dot {
+  background: #7ef2ff;
+  border-color: #051124;
+  box-shadow: 0 0 0 4px rgba(36, 220, 255, 0.28), 0 0 14px var(--cyber-cyan);
+  z-index: 2;
+}
+.plot-dot.expected {
+  background: #b59dff;
+  box-shadow: 0 0 10px rgba(156, 125, 255, 0.65);
+}
+.cursor-rule {
+  border-left-color: rgba(96, 224, 255, 0.55);
+  z-index: 2;
+}
+.plot-tip {
+  background: rgba(5, 13, 28, 0.94);
+  border: 1px solid rgba(72, 206, 255, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 6, 20, 0.78), 0 0 18px rgba(36, 220, 255, 0.18);
+  backdrop-filter: blur(12px);
+}
+.plot-tip strong {
+  color: #ffffff;
+  border-bottom-color: rgba(118, 192, 255, 0.24);
+}
+.plot-tip span {
+  color: #a9c4e6;
+}
+
+/* Recent results & team splits */
+.recent-result,
+.split-row {
+  border-top-color: rgba(118, 192, 255, 0.13);
+  color: var(--ink);
+}
+.recent-result:hover {
+  background: rgba(42, 92, 166, 0.2);
+  color: #ffffff;
+}
+.recent-result time,
+.result-club small,
+.recent-result > svg {
+  color: #89a2c2;
+}
+.split-row i {
+  background: rgba(110, 174, 255, 0.16);
+}
+.split-row i i {
+  background: linear-gradient(90deg, var(--cyber-accent), var(--cyber-cyan));
+  box-shadow: 0 0 8px var(--cyber-glow);
+}
+.stat-notes summary {
+  color: #6bc8ff;
+}
+
+/* Citywide views (Chicago Tonight, Time Machine, Stadiums) */
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) {
+  --city-muted: #93accb;
+  --city-tint: rgba(36, 220, 255, 0.14);
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) > .panel > .panel-head,
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .panel-head h2,
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .feature-intro h2 {
+  color: #f1f7ff;
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .feature-intro {
+  background:
+    radial-gradient(ellipse 65% 110% at 95% 0%, rgba(36, 220, 255, 0.14), transparent 65%),
+    linear-gradient(105deg, rgba(14, 28, 54, 0.92), rgba(8, 16, 33, 0.85));
+  border-bottom: 1px solid rgba(118, 192, 255, 0.16);
+  color: var(--ink);
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .eyebrow {
+  color: var(--cyber-cyan);
+  text-shadow: 0 0 12px rgba(36, 220, 255, 0.4);
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .pixel-button,
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .game-actions > .text-button,
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) .segmented button {
+  background: rgba(12, 24, 46, 0.88);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #dceaff;
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) :is(.pixel-button, .game-actions > .text-button, .segmented button):hover {
+  background: rgba(24, 52, 96, 0.82);
+  border-color: var(--cyber-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.2);
+}
+:is(#panel-tonight, #panel-timemachine, #panel-stadiums) :is(.pixel-button.primary, .pixel-button[aria-pressed='true'], .segmented button[aria-pressed='true']) {
+  background: linear-gradient(135deg, #1262e8, #24c6ff);
+  border-color: #5ee2ff;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(36, 220, 255, 0.35);
+}
+#panel-tonight .segmented {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+#panel-tonight .group-title {
+  background: rgba(18, 35, 66, 0.72);
+  color: #d7eaff;
+  border: 1px solid rgba(118, 192, 255, 0.14);
+}
+#panel-tonight .game-card,
+.game-card {
+  background: transparent;
+  border-bottom: 1px solid rgba(118, 192, 255, 0.12);
+}
+#panel-tonight .game-score {
+  color: var(--cyber-cyan);
+}
+#panel-tonight .idle-clubs span {
+  background: rgba(16, 30, 56, 0.75);
+  border: 1px solid rgba(118, 192, 255, 0.14);
+  color: #93accb;
+}
+
+/* Time Machine & Stadiums dark telemetry */
+#panel-timemachine .time-hero {
+  background:
+    radial-gradient(ellipse 75% 120% at 95% 20%, rgba(36, 220, 255, 0.24), transparent 60%),
+    linear-gradient(115deg, #071226, #113572);
+  border: 1px solid rgba(86, 198, 255, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 8, 24, 0.55);
+}
+#panel-timemachine .time-club {
+  background: rgba(11, 22, 42, 0.86);
+  border: 1px solid rgba(118, 192, 255, 0.18);
+  color: var(--ink);
+}
+#panel-stadiums .stadium-map {
+  background: #061022;
+  border: 1px solid rgba(88, 186, 255, 0.24);
+}
+#panel-stadiums .stadium-map svg > rect {
+  fill: #0d1c36;
+}
+#panel-stadiums .stadium-map svg > path:first-of-type {
+  fill: #134a8a;
+}
+#panel-stadiums .stadium-map svg > path:nth-of-type(2) {
+  stroke: #24b8ff;
+}
+
+/* Today scoreboard ticker */
+.today-board {
+  background: linear-gradient(110deg, rgba(11, 22, 44, 0.94), rgba(6, 13, 28, 0.96) 72%);
+  border: 1px solid rgba(92, 184, 255, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 6, 20, 0.65), 0 0 24px rgba(36, 220, 255, 0.08);
+}
+.today-games button {
+  background: rgba(11, 22, 42, 0.82);
+  border-color: rgba(118, 192, 255, 0.18);
+}
+.today-games button:hover {
+  background: rgba(20, 38, 72, 0.92);
+  border-color: var(--cyber-cyan);
+  box-shadow: 0 0 16px rgba(36, 220, 255, 0.2);
+}
+
+/* Schedule & Great Games Finder */
+.schedule-view,
+.finder-view {
+  --spot: var(--cyber-cyan);
+  --soft: rgba(36, 220, 255, 0.14);
+  --win: #20eba8;
+  --loss: #ff5670;
+  color: var(--ink);
+}
+[data-club='bears'] :is(.schedule-view, .finder-view) {
+  --spot: #ff7a33;
+  --soft: rgba(255, 122, 51, 0.16);
+}
+.panel-head {
+  background: transparent;
+  border-bottom-color: rgba(118, 192, 255, 0.16);
+}
+.panel-head h2,
+:is(.schedule-view, .finder-view) > .panel > .panel-head h2 {
+  color: #f0f6ff;
+}
+.summary {
+  background: rgba(9, 19, 38, 0.72);
+  border-block-color: rgba(118, 192, 255, 0.16);
+}
+.summary > div {
+  border-right-color: rgba(118, 192, 255, 0.15);
+  color: var(--ink);
+}
+.schedule-view .summary div strong {
+  color: #f0f7ff;
+}
+.month-toggle {
+  background: rgba(14, 28, 54, 0.85);
+  color: #eef5ff;
+  border-bottom-color: rgba(118, 192, 255, 0.16);
+}
+.month-toggle:hover {
+  background: rgba(22, 42, 80, 0.9);
+}
+.schedule-view .panel-controls :is(.order-toggle, .segmented button),
+.schedule-view .schedule-export-tools button,
+.order-toggle,
+.retry,
+.g-toggle,
+.calendar-button {
+  background: rgba(10, 21, 42, 0.9);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #ddeaff;
+}
+.schedule-view .panel-controls .segmented {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+.schedule-view .panel-controls .segmented button {
+  color: #9bb3d2;
+}
+.schedule-view .panel-controls .segmented button[aria-pressed='true'] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cyber-accent) 82%, #0c3d98), var(--cyber-accent));
+  color: #ffffff;
+  box-shadow: 0 0 14px var(--cyber-glow);
+}
+.finder-view .great-games-controls :is(select, input),
+.schedule-view .schedule-filter-bar select,
+.filter-bar select,
+.filter-bar input {
+  background: rgba(8, 17, 34, 0.92);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #eef5ff;
+}
+:is(.schedule-view, .finder-view) .game-actions .text-button,
+:is(.schedule-view, .finder-view) .game-actions .video-links > summary {
+  color: #9cb6d8;
+}
+:is(.schedule-view, .finder-view) :is(.g-result, .game-score) .badge {
+  background: rgba(120, 170, 230, 0.18);
+  color: #c8daf0;
+}
+:is(.schedule-view, .finder-view) :is(.g-result, .game-score) .badge.w {
+  background: rgba(20, 230, 163, 0.18);
+  color: #34f5b4;
+}
+:is(.schedule-view, .finder-view) :is(.g-result, .game-score) .badge.l {
+  background: rgba(255, 76, 106, 0.2);
+  color: #ff6e87;
+}
+.margin-key strong {
+  color: #eef5ff;
+}
+.margin-series::before {
+  border-top-color: rgba(118, 192, 255, 0.3);
+}
+
+/* Players & Player Insights */
+.pi {
+  --muted: #93accb;
+  --blue: #24dcff;
+  --rival: #ff7a33;
+  color: var(--ink);
+}
+.pi-categories button {
+  color: #9bb4d4;
+}
+.pi-categories button:hover {
+  background: rgba(42, 86, 152, 0.35);
+  color: #ffffff;
+}
+.pi-categories button[aria-pressed='true'] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cyber-accent) 82%, #0e3d98), var(--cyber-accent));
+  color: #ffffff;
+  box-shadow: 0 0 14px var(--cyber-glow);
+}
+.pi-search input {
+  background: rgba(8, 17, 34, 0.92);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #eef5ff;
+}
+.pi-results {
+  background: rgba(9, 18, 36, 0.97);
+  border-color: rgba(102, 190, 255, 0.28);
+  box-shadow: 0 18px 46px rgba(0, 6, 20, 0.82);
+}
+.pi-search button:hover,
+.pi-search button:focus-visible {
+  background: rgba(36, 220, 255, 0.16);
+  color: #ffffff;
+}
+.pi-chart-read b {
+  color: var(--cyber-cyan);
+}
+.pi-ranking button:hover {
+  background: rgba(36, 102, 188, 0.22);
+}
+.pi-ranking button[aria-pressed='true'] {
+  background: rgba(36, 220, 255, 0.16);
+  color: #7eeeff;
+}
+.pi-tick {
+  border-top-color: rgba(120, 178, 255, 0.18);
+}
+
+/* Team Stats & Ranks */
+.team-statistics,
+.team-ranks {
+  color: var(--ink);
+}
+.team-ranks-head h2,
+.team-statistics .panel .panel-head h2,
+.team-statistics .stat-group h3,
+.team-statistics .stat-row .val {
+  color: #f0f6ff;
+}
+.team-ranks-head [role='group'] {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+.team-ranks-head button {
+  color: #9cb4d2;
+}
+.team-ranks-head button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #1666e8, #24c6ff);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.35);
+}
+.rank-cards h3,
+.rank-cards span,
+.team-ranks p,
+.team-statistics .stat-row .lbl,
+.team-statistics .stat-row .rank {
+  color: #93accb;
+}
+.rank-score strong {
+  color: #f5f9ff;
+}
+.rank-score b {
+  color: var(--cyber-cyan);
+}
+.rank-track {
+  background: rgba(110, 174, 255, 0.16);
+}
+.rank-track > div {
+  background: linear-gradient(90deg, var(--cyber-accent), var(--cyber-cyan));
+  box-shadow: 0 0 12px var(--cyber-glow);
+}
+.breakdown-rows > div > .breakdown-track {
+  background: rgba(110, 174, 255, 0.16);
+}
+.team-statistics .stats-toolbar {
+  background: rgba(10, 20, 40, 0.72);
+}
+.team-statistics .stats-toolbar button {
+  background: rgba(12, 25, 48, 0.9);
+  border-color: rgba(118, 192, 255, 0.28);
+  color: #7ee3ff;
+}
+.team-statistics .stats-toolbar button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #1462e6, #24c6ff);
+  color: #ffffff;
+}
+.team-statistics .stat-groups {
+  background: rgba(118, 192, 255, 0.14);
+}
+.team-statistics .stat-group {
+  background: rgba(9, 18, 34, 0.94);
+}
+.team-statistics .stat-row {
+  border-bottom-color: rgba(118, 192, 255, 0.12);
+}
+
+/* Roster, Standings & Club Panels */
+.club-panels {
+  --club-muted: #93accb;
+  color: var(--ink);
+}
+.club-heading h2,
+.club-heading > span b {
+  color: #f0f6ff;
+}
+.club-toggle {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+.club-toggle button:hover,
+.club-toggle button[aria-pressed='true'] {
+  background: rgba(24, 52, 98, 0.92);
+  color: var(--cyber-cyan);
+  box-shadow: 0 0 12px rgba(36, 220, 255, 0.18);
+}
+.roster-key button:hover,
+.roster-key button[aria-pressed='true'] {
+  background: rgba(36, 220, 255, 0.15);
+  color: #8eeeff;
+}
+.roster-bars button::before {
+  background: repeating-linear-gradient(to top, rgba(118, 192, 255, 0.14) 0 1px, transparent 1px 25%);
+  border-top-color: rgba(118, 192, 255, 0.14);
+}
+.roster-bars span {
+  background: linear-gradient(to top, #1258d8, #24dcff);
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.22);
+}
+.roster-bars button[aria-pressed='true'] {
+  background: rgba(255, 118, 48, 0.14);
+}
+.roster-find {
+  background: rgba(8, 17, 34, 0.9);
+  border-color: rgba(118, 192, 255, 0.24);
+}
+.roster-applied button {
+  background: rgba(36, 220, 255, 0.14);
+  color: #7eeeff;
+}
+.club-notice {
+  background: rgba(255, 138, 42, 0.14);
+  border-color: rgba(255, 154, 72, 0.34);
+  color: #ffd3a8;
+}
+
+/* Tables across Standings, Roster, Boxscore, Players */
+table {
+  color: var(--ink);
+}
+table thead th,
+.table-wrap table thead th:first-child {
+  background: rgba(6, 14, 28, 0.96);
+  color: #9ed4ff;
+  border-bottom: 1px solid rgba(86, 186, 255, 0.24);
+}
+table tbody tr {
+  border-bottom: 1px solid rgba(118, 192, 255, 0.1);
+}
+table tbody tr:hover {
+  background: rgba(36, 92, 168, 0.16);
+}
+table tbody tr.me,
+table tbody tr.me th,
+table tbody tr.me td {
+  background: color-mix(in srgb, var(--cyber-accent) 18%, rgba(10, 22, 44, 0.92));
+  color: #ffffff;
+}
+tbody th,
+tbody td {
+  color: #dce9fa;
+}
+
+/* Archive, News & Feature Panels */
+.archive-view {
+  --win: #24dcff;
+  --loss: #ff4c6a;
+}
+.archive-view .archive-nav button {
+  background: rgba(12, 24, 46, 0.85);
+  color: #9bb4d4;
+  border-color: rgba(118, 192, 255, 0.16);
+}
+.archive-view .archive-nav button:hover {
+  border-color: rgba(72, 206, 255, 0.45);
+  color: #ffffff;
+}
+.archive-view .archive-nav button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #125ee0, #24c6ff);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.32);
+}
+.archive-view .archive-stats {
+  background: rgba(118, 192, 255, 0.14);
+}
+.archive-view .archive-stats > div {
+  background: rgba(10, 20, 38, 0.94);
+}
+.archive-view .archive-stats strong,
+.archive-view .archive-sheet h4,
+.archive-view .form-key strong,
+.archive-view .form-detail b {
+  color: #eef5ff;
+}
+.archive-view .archive-sheet h4 {
+  background: transparent;
+}
+.archive-view .form-strip {
+  background: linear-gradient(to bottom, transparent 49%, rgba(118, 192, 255, 0.28) 49%, rgba(118, 192, 255, 0.28) 51%, transparent 51%);
+}
+
+.club-news {
+  --club-feed-muted: #93accb;
+  color: var(--ink);
+}
+.club-feed-toolbar h2,
+.club-feed-rail > h3 {
+  color: #f0f6ff;
+}
+.club-feed-toolbar button,
+.club-feed-filters button {
+  background: rgba(12, 24, 46, 0.88);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #d8e8fc;
+}
+.club-feed-toolbar button {
+  color: var(--cyber-cyan);
+}
+.club-feed-filters button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #1462e6, #24c6ff);
+  border-color: #62e2ff;
+  color: #ffffff;
+}
+
+/* Matchups, Showdown, Rivalry, Player Comparison, Team Comparison */
+.matchup-heading .compare-tools button,
+.pi-player-tools .pi-jump,
+.pi-profile-compare,
+.duel-swap {
+  background: rgba(11, 22, 44, 0.9);
+  border: 1px solid rgba(118, 192, 255, 0.25);
+  color: #dceaff;
+}
+.matchup-heading .compare-tools button:hover,
+.pi-jump:hover,
+.pi-profile-compare:hover,
+.duel-swap:enabled:hover {
+  background: rgba(24, 52, 98, 0.88);
+  border-color: var(--cyber-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.22);
+}
+.matchup-heading .compare-tools button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #1262e8, #24c6ff);
+  border-color: #62e2ff;
+  color: #ffffff;
+}
+.duel-breakdown .comparison-table :is(th, td) {
+  border-bottom-color: rgba(118, 192, 255, 0.14);
+  color: #e6f2ff;
+}
+.duel-breakdown .comparison-table :is(td, th):nth-child(2) {
+  background: rgba(36, 220, 255, 0.08);
+  color: #7eeeff;
+}
+.duel-breakdown .comparison-table :is(td, th):nth-child(3) {
+  background: rgba(255, 110, 48, 0.09);
+  color: #ff9c66;
+}
+.duel-leaders .leader {
+  border-bottom-color: rgba(118, 192, 255, 0.14);
+}
+.duel-leaders .leader b {
+  color: var(--cyber-cyan);
+}
+.duel-leaders .leader-card + .leader-card b {
+  color: #ff8e52;
+}
+.rivalry-detail .game-card {
+  background: rgba(11, 22, 42, 0.86);
+  border: 1px solid rgba(118, 192, 255, 0.18);
+}
+.rivalry-detail .summary strong {
+  color: #f0f7ff;
+}
+.series-key span:first-child,
+.series-rows b:first-child {
+  color: var(--cyber-cyan);
+}
+.series-key span + span,
+.series-rows b:last-child {
+  color: #ff8a4c;
+}
+.series-rows span {
+  background: rgba(110, 174, 255, 0.14);
+}
+.series-rows button:hover {
+  background: rgba(36, 102, 188, 0.2);
+}
+
+.duel-modes,
+.club-compare-tools [role='group'],
+.odds-switch {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+.duel-modes button,
+.club-compare-tools button,
+.odds-panel .odds-tools button {
+  color: #9bb4d4;
+}
+.duel-modes button:hover,
+.club-compare-tools button:hover:not([aria-pressed='true']),
+.odds-panel .odds-tools button:hover {
+  background: rgba(36, 78, 142, 0.4);
+  color: #ffffff;
+}
+.duel-modes button[aria-pressed='true'],
+.club-compare-tools button[aria-pressed='true'],
+.odds-panel .odds-tools button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #1262e8, #24c6ff);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.3);
+}
+.duel-side {
+  background: linear-gradient(105deg, rgba(20, 56, 118, 0.45), rgba(10, 22, 46, 0.85));
+  border-color: rgba(56, 186, 255, 0.34);
+  --edge: #24dcff;
+}
+.duel-side:nth-child(2) {
+  background: linear-gradient(105deg, rgba(124, 46, 18, 0.42), rgba(16, 20, 40, 0.85));
+  border-color: rgba(255, 118, 56, 0.36);
+  --edge: #ff7a33;
+}
+.duel-side label,
+.duel-side small,
+.duel-context .duel-average {
+  color: #a6bedd;
+}
+.duel-side label + label {
+  color: #f4f9ff;
+}
+.duel-context label {
+  color: #6bc8ff;
+}
+.pi-versus > div {
+  border-top-color: rgba(118, 192, 255, 0.14);
+}
+.pi-versus b {
+  color: var(--cyber-cyan);
+}
+.pi-versus b + b {
+  color: #ff8b4d;
+}
+.pi-versus > div > i,
+.club-compare-value div {
+  background: rgba(110, 174, 255, 0.16);
+}
+.club-compare-tools .club-compare-category {
+  background: rgba(16, 38, 76, 0.85);
+  border-color: rgba(72, 198, 255, 0.36);
+  color: #7eeeff;
+}
+.club-compare-category > span {
+  color: #a4bddb;
+}
+.club-compare-tools .chart-select[data-disabled='true'] {
+  background: rgba(10, 19, 36, 0.6);
+  border-color: rgba(118, 192, 255, 0.14);
+}
+.club-compare-row,
+.club-compare-diff {
+  color: #9bb3d2;
+}
+.club-compare-value b,
+.club-compare-diff b {
+  color: #f2f8ff;
+}
+
+/* Coach Sim */
+.coach-sim,
+.sim-setup {
+  --muted: #93accb;
+  color: var(--ink);
+}
+.coach-sim button,
+.sim-setup button {
+  background: rgba(12, 24, 48, 0.88);
+  border: 1px solid rgba(118, 192, 255, 0.24);
+  color: #e4f0ff;
+}
+.coach-sim button:hover:enabled,
+.sim-setup button:hover {
+  background: rgba(24, 52, 98, 0.85);
+  border-color: var(--cyber-cyan);
+  color: #ffffff;
+}
+.sim-calls button {
+  background: rgba(11, 22, 44, 0.84);
+}
+.sim-calls svg {
+  color: #68b8ff;
+}
+.coach-sim button[aria-pressed='true'],
+.coach-sim button[aria-pressed='true']:hover {
+  background: linear-gradient(135deg, #1256cc, #1e8cff);
+  border-color: #6ce2ff;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(36, 200, 255, 0.28);
+}
+.sim-report b {
+  color: #ff8e4d;
+}
+.sim-setup {
+  background: #0a1428;
+  border: 1px solid rgba(94, 188, 255, 0.32);
+}
+.sim-setup select {
+  background: #071022;
+  color: #f0f7ff;
+}
+
+/* Lineup Builder */
+.lineup-view .panel,
+.odds-panel {
+  background: linear-gradient(180deg, rgba(13, 24, 46, 0.86), rgba(8, 16, 32, 0.9));
+  border: 1px solid var(--cyber-border);
+  color: var(--ink);
+}
+.lineup-view .panel-head h2,
+.lineup-builder h3,
+.lineup-progress,
+.odds-title {
+  color: #f0f6ff;
+}
+.lineup-progress span {
+  background: rgba(110, 174, 255, 0.18);
+}
+.lineup-view .lineup-add {
+  background: rgba(9, 19, 38, 0.86);
+  border: 1px solid rgba(118, 192, 255, 0.2);
+}
+.lineup-builder :is(select, input) {
+  background: rgba(7, 15, 30, 0.92);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #eef5ff;
+}
+.lineup-builder .legend-pool button {
+  background: rgba(14, 29, 58, 0.86);
+  border-color: rgba(118, 192, 255, 0.24);
+  color: #e6f2ff;
+}
+.lineup-builder .lineup-slot {
+  background: rgba(9, 18, 36, 0.72);
+  border-color: rgba(118, 192, 255, 0.25);
+  color: #eef5ff;
+}
+.lineup-builder .lineup-slot.filled {
+  background: rgba(18, 42, 82, 0.75);
+  border-color: rgba(62, 194, 255, 0.44);
+}
+.lineup-field button[data-filled='true'] {
+  background: rgba(8, 22, 46, 0.94);
+  color: #eef6ff;
+  border-color: var(--cyber-cyan);
+  box-shadow: 0 0 14px rgba(36, 220, 255, 0.35);
+}
+
+/* Betting Odds */
+.odds-top,
+.odds-prices > div:first-child,
+.odds-prices small,
+.odds-note {
+  color: #93accb;
+}
+.odds-prices > div:not(:first-child) {
+  border-top-color: rgba(118, 192, 255, 0.14);
+}
+.odds-share {
+  background: linear-gradient(135deg, #071329, #0e254d);
+  border: 1px solid rgba(72, 200, 255, 0.26);
+}
+
+/* Bears Efficiency & Existing Dark Shaders harmonization */
+.bears-efficiency,
+.passing-lab,
+.bears-impact,
+.drive-replay,
+.margin-card {
+  color: var(--ink);
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(16, 30, 56, 0.7), rgba(34, 64, 114, 0.7), rgba(16, 30, 56, 0.7));
+  background-size: 200% 100%;
+}
+
+/* Footer */
+.foot {
+  color: #849ec0;
+  border-top: 1px solid rgba(118, 192, 255, 0.16);
+}
+.foot a,
+.foot .methodology summary {
+  color: #6bc8ff;
+}
+
+@media print {
+  .analytics-gl[data-ready='true'] ~ .trend-layer .trend-fill {
+    opacity: 1;
+  }
+  .analytics-gl[data-ready='true'] ~ .trend-layer path {
+    opacity: 1;
+  }
+  .bars-gl[data-ready='true'] ~ .bar-groups .bar-pair span {
+    background: var(--blue);
+  }
+  .bars-gl[data-ready='true'] ~ .bar-groups .bar-pair span + span {
+    background: var(--vs);
+  }
+}

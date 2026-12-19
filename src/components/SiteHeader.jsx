@@ -7,6 +7,8 @@ import {
 import { SportsIcon } from './SportsIcon.jsx'
 import { TeamPicker } from './TeamPicker.jsx'
 import { Venue } from './Venue.jsx'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import heroField from './heroField.frag?raw'
 import { useFan } from '../FanContext.jsx'
 import { GLOBAL_TABS, PRIMARY_TABS, moreTabsFor, tabSection } from '../tabs.js'
 import { seasonLabel } from '../seasons.js'
@@ -22,12 +24,13 @@ const icons = {
 }
 
 const clubs = {
-  cubs: { photo: 'wrigley', division: 'NL Central' },
-  whitesox: { photo: 'rate', division: 'AL Central' },
-  bears: { photo: 'soldier-dusk', division: 'NFC North' },
-  bulls: { photo: 'united', division: 'Central Division' },
-  blackhawks: { photo: 'hawks', division: 'Central Division' },
+  cubs: { photo: 'wrigley', division: 'NL Central', primary: [0.10, 0.48, 1.0], secondary: [0.95, 0.24, 0.34] },
+  whitesox: { photo: 'rate', division: 'AL Central', primary: [0.68, 0.84, 1.0], secondary: [0.14, 0.78, 0.98] },
+  bears: { photo: 'soldier-dusk', division: 'NFC North', primary: [1.0, 0.40, 0.08], secondary: [0.12, 0.52, 1.0] },
+  bulls: { photo: 'united', division: 'Central Division', primary: [0.98, 0.14, 0.34], secondary: [0.10, 0.82, 1.0] },
+  blackhawks: { photo: 'hawks', division: 'Central Division', primary: [0.98, 0.16, 0.28], secondary: [1.0, 0.72, 0.16] },
 }
+const cityPalette = { primary: [0.10, 0.78, 1.0], secondary: [0.98, 0.26, 0.38] }
 
 export function SiteHeader({ team, overview, onTeam, season, seasons, onSeason, globalTab, onTab }) {
   const fan = useFan()
@@ -81,11 +84,16 @@ export function ClubBanner({ team, globalTab, info, season, includeOlder, onOlde
   const club = clubs[team.key]
   const archive = coverageNote(team, season)
   const photo = globalTab ? 'chicago' : club.photo
+  const palette = globalTab ? cityPalette : club
   return (
     <section className="team-dashboard" data-photo={photo}
       aria-label={globalTab ? 'Chicago citywide view' : team.name + ' season controls'}>
       <div className="banner-image">
         <img src={'/heroes/' + photo + '.webp'} alt="" fetchPriority="high" />
+        <ShaderCanvas className="hero-gl" fragment={heroField} uniforms={{
+          uPrimary: palette.primary,
+          uSecondary: palette.secondary,
+        }} />
       </div>
       <div className="frame banner-inner">
         {globalTab ? <div className="banner-text">

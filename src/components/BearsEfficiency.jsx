@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronDown, Gauge } from 'lucide-react'
 import { bearsEfficiency } from '../bearsData.js'
 import { formatDate } from '../format.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { QuarterMatrix } from './QuarterMatrix.jsx'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import efficiencyField from './efficiencyField.frag?raw'
 import '../bears-efficiency.css'
 
 const stats = [
@@ -22,22 +24,62 @@ function measure(stat) {
 }
 
 function Comparison({ bears, opponents }) {
-  return <div className="bears-comparison">
-    {stats.map(([key, label], index) => {
-      const left = measure(bears[key])
-      const right = measure(opponents[key])
-      // Rates use a fixed 100% scale. Scale yardage and counts to the larger
-      // of the two values so the bar lengths remain comparable.
-      const max = typeof bears[key] === 'number' ? Math.max(left.value, right.value, 1) : 1
-      const display = item => key === 'yardsPerPlay' ? item.value.toFixed(2) : item.text
-      return <div className="bears-comparison-row" key={key} style={{ '--delay': index * 60 + 'ms' }}>
-        <span>{display(left)}<small>{left.detail}</small></span>
-        <i><i style={{ width: 100 * left.value / max + '%' }} /></i>
-        <b>{label}</b>
-        <i><i style={{ width: 100 * right.value / max + '%' }} /></i>
-        <span>{display(right)}<small>{right.detail}</small></span>
+  const [focusRow, setFocusRow] = useState(null)
+  const rows = useMemo(() => stats.map(([key, label]) => {
+    const left = measure(bears[key])
+    const right = measure(opponents[key])
+    // Rates use a fixed 100% scale. Scale yardage and counts to the larger
+    // of the two values so the bar lengths remain comparable.
+    const max = typeof bears[key] === 'number' ? Math.max(left.value, right.value, 1) : 1
+    const display = item => key === 'yardsPerPlay' ? item.value.toFixed(2) : item.text
+    return {
+      key,
+      label,
+      left,
+      right,
+      leftRatio: Math.max(0, Math.min(1, left.value / max)),
+      rightRatio: Math.max(0, Math.min(1, right.value / max)),
+      leftText: display(left),
+      rightText: display(right),
+    }
+  }), [bears, opponents])
+
+  const ratios = useMemo(() => {
+    const left = new Float32Array(5)
+    const right = new Float32Array(5)
+    rows.forEach((row, index) => {
+      left[index] = row.leftRatio
+      right[index] = row.rightRatio
+    })
+    return { left, right }
+  }, [rows])
+
+  const uniforms = useMemo(() => ({
+    uLeft: ratios.left,
+    uRight: ratios.right,
+    uFocus: [focusRow ?? -1, focusRow !== null ? 1 : 0],
+  }), [ratios, focusRow])
+
+  return <div className="bears-comparison" onPointerLeave={() => setFocusRow(null)}>
+    <ShaderCanvas className="efficiency-gl" fragment={efficiencyField} uniforms={uniforms} />
+    {rows.map((row, index) => (
+      <div
+        className="bears-comparison-row"
+        key={row.key}
+        tabIndex={0}
+        data-active={focusRow === index}
+        style={{ '--delay': index * 60 + 'ms' }}
+        onPointerEnter={() => setFocusRow(index)}
+        onFocus={() => setFocusRow(index)}
+        onBlur={() => setFocusRow(prev => prev === index ? null : prev)}
+      >
+        <span>{row.leftText}<small>{row.left.detail}</small></span>
+        <i><i style={{ width: 100 * row.leftRatio + '%' }} /></i>
+        <b>{row.label}</b>
+        <i><i style={{ width: 100 * row.rightRatio + '%' }} /></i>
+        <span>{row.rightText}<small>{row.right.detail}</small></span>
       </div>
-    })}
+    ))}
   </div>
 }
 

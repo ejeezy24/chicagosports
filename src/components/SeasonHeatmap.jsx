@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { ArrowUp, CalendarPlus, Grid3x3 } from 'lucide-react'
 import { currentSeasonFor, seasonLabel } from '../seasons.js'
 import { isPartialSchedule } from '../coverage.js'
@@ -10,6 +10,8 @@ import { formatDate, formatTime, isSameDay, monthKey } from '../format.js'
 import { groupedMonths } from '../scheduleTools.js'
 import { Async, Panel } from './ui.jsx'
 import { GameCard } from './GameCard.jsx'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import fragment from './seasonPulse.frag?raw'
 import { DEFAULT_FILTERS, ScheduleFilters } from './ScheduleFilters.jsx'
 import '../schedule-view.css'
 import '../season-heatmap.css'
@@ -79,6 +81,12 @@ export function SeasonHeatmap({ team, season, heatmap = false }) {
 }
 
 function Heatmap({ games, team, partial, selectedId, onSelect }) {
+  const fan = useFan()
+  const [hover, setHover] = useState(null)
+  const finals = useMemo(() => games.filter(game =>
+    game.completed && game.result && !isCancelled(game) && fan.visible(gameKey(team, game)) &&
+    game.ourScore != null && game.theirScore != null && Number.isFinite(game.ourScore - game.theirScore)
+  ), [games, team, fan])
   const breaks = BREAKS[team.sport]
   const levels = breaks.map((end, index) => {
     const start = index ? breaks[index - 1] + 1 : 1
@@ -88,7 +96,7 @@ function Heatmap({ games, team, partial, selectedId, onSelect }) {
     <div className="heat-legend" role="group" aria-label="Winning and losing margins">
       <div>
         <strong>Game margins</strong>
-        <span>Pick a tile for game details. Darker shades mean bigger margins.</span>
+        <span>Pick a tile for game details. Brighter shades mean bigger margins.</span>
       </div>
       <div className="heat-ranges">
         {['Win', 'Loss'].map((name, index) => <div key={name}>
@@ -97,13 +105,90 @@ function Heatmap({ games, team, partial, selectedId, onSelect }) {
         </div>)}
       </div>
     </div>
+    {finals.length > 0 && <SeasonPulse games={finals} team={team} activeId={hover ?? selectedId} onSelect={onSelect} />}
     <div className="heat-months">
       {groupedMonths(games).map(({ label, games: entries }, i) =>
         <HeatMonth key={label} month={label} games={entries} team={team} breaks={breaks} partial={partial}
-          selectedId={selectedId} onSelect={onSelect} index={i} />)}
+          selectedId={selectedId} onSelect={onSelect} index={i} hover={hover} setHover={setHover} />)}
     </div>
     <small className="heat-note">○ Upcoming · 0 Tie · ? Hidden · — No result</small>
   </div>
+}
+
+function SeasonPulse({ games, team, activeId, onSelect }) {
+  const gradient = useId()
+  const [preview, setPreview] = useState(null)
+  const { points, margins, path } = useMemo(() => {
+    const points = games.slice(-192).map(game => ({
+      game, key: gameKey(team, game), diff: game.ourScore - game.theirScore,
+    }))
+    const peak = Math.max(1, ...points.map(point => Math.abs(point.diff)))
+    const margins = Float32Array.from(points, point => point.diff / peak)
+    // Cubic control points at thirds match the shader's smoothstep interpolation.
+    const y = i => 50 - margins[i] * 42
+    let path = 'M0,' + y(0) + ' H.5'
+    for (let i = 1; i < points.length; i++) {
+      path += ` C${i - 1/6},${y(i - 1)} ${i + 1/6},${y(i)} ${i + .5},${y(i)}`
+    }
+    return { points, margins, path: path + ' H' + points.length }
+  }, [games, team])
+  const count = points.length
+  const index = points.findIndex(point => point.key === (preview ?? activeId))
+  const at = index < 0 ? count - 1 : index
+  const { game, diff } = points[at]
+  const label = `${formatDate(game.date)} ${game.home ? 'vs' : 'at'} ${game.opponent.name} · ${game.result} ${game.ourScore}–${game.theirScore}`
+  const focus = [(at + .5) / count, .5 + margins[at] * .42]
+  const keyAt = event => {
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    const i = Math.floor((event.clientX - left) * count / width)
+    return points[Math.max(0, Math.min(count - 1, i))].key
+  }
+  const select = (key, target) => {
+    setPreview(null)
+    onSelect(key, target)
+  }
+  const move = event => {
+    const next = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: count - 1 }[event.key]
+    if (next !== undefined) {
+      event.preventDefault()
+      setPreview(points[Math.max(0, Math.min(count - 1, next))].key)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      select(points[at].key, event.currentTarget)
+    }
+  }
+  return <section className="season-pulse">
+    <header>
+      <h3>Season Margin Pulse</h3>
+      <span>{label} <b data-sign={Math.sign(diff)}>{signed(diff)}</b></span>
+    </header>
+    <div className="pulse-strip" role="slider" tabIndex={0} aria-label="Season margin by game"
+      aria-valuemin={1} aria-valuemax={count} aria-valuenow={at + 1} aria-valuetext={label + ', margin ' + signed(diff)}
+      onKeyDown={move} onBlur={() => setPreview(null)}
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0) return
+        event.currentTarget.setPointerCapture(event.pointerId)
+        setPreview(keyAt(event))
+      }}
+      onPointerMove={event => { if (event.isPrimary) setPreview(keyAt(event)) }}
+      onPointerLeave={() => setPreview(null)} onPointerCancel={() => setPreview(null)}
+      onClick={event => { if (event.detail === 0) select(points[at].key, event.currentTarget) }}
+      onPointerUp={event => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) select(keyAt(event), event.currentTarget)
+      }}>
+      <ShaderCanvas fragment={fragment} uniforms={{ uMargins: margins, uCount: count, uFocus: focus }} />
+      <svg aria-hidden="true" viewBox={`0 0 ${count} 100`} preserveAspectRatio="none">
+        <defs><linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+          <stop offset=".49" stopColor="#29f8ca" /><stop offset=".5" stopColor="#b4f5ff" />
+          <stop offset=".51" stopColor="#ff607e" />
+        </linearGradient></defs>
+        <path d={path} stroke={`url(#${gradient})`} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <i aria-hidden="true" style={{ left: focus[0] * 100 + '%', top: (1 - focus[1]) * 100 + '%' }} />
+    </div>
+    <footer><span>{games.length > count ? 'Last ' : ''}{count} {count === 1 ? 'final' : 'finals'}</span>
+      <span>Click or press Enter for game details</span></footer>
+  </section>
 }
 
 function tileResult(game, visible, breaks) {
@@ -120,9 +205,8 @@ function tileResult(game, visible, breaks) {
   }
 }
 
-function HeatMonth({ games, month, index, team, breaks, partial, selectedId, onSelect }) {
+function HeatMonth({ games, month, index, team, breaks, partial, selectedId, onSelect, hover, setHover }) {
   const fan = useFan()
-  const [hover, setHover] = useState(null)
   const tiles = games.map(game => {
     const key = gameKey(team, game)
     const result = tileResult(game, fan.visible(key), breaks)

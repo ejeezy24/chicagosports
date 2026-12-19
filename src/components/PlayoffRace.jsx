@@ -5,6 +5,8 @@ import { useAsync } from '../useAsync.js'
 import { useLivePoll } from '../useLivePoll.js'
 import { Async } from './ui.jsx'
 import { ChartSurface } from './AnalyticsCharts.jsx'
+import { ShaderCanvas } from './ShaderCanvas.jsx'
+import fragment from './raceField.frag?raw'
 import { ClubLogo } from './ClubLogo.jsx'
 import { SpoilerGate } from '../FanContext.jsx'
 import { clinchingStatus, isCurrentRaceSeason, normalizeRaceStandings, normalizeRemaining, raceColumns } from '../playoffRace.js'
@@ -81,6 +83,7 @@ function RaceChart({ groups, team }) {
   const [name, setName] = useState('')
   const [metric, setMetric] = useState('')
   const [selected, setSelected] = useState(null)
+  const [hover, setHover] = useState(null)
   const group = groups.find(entry => entry.name === name) ?? groups[0]
   const available = Object.keys(metrics).filter(key =>
     (key !== 'points' || team.sport === 'hockey') &&
@@ -94,6 +97,8 @@ function RaceChart({ groups, team }) {
   const score = entry => statFor(entry, active).value
   const sorted = active ? [...group.rows].sort((a, b) => (score(b) - score(a)) * (active === 'losses' ? -1 : 1)) : []
   const max = active === 'winPercent' ? 1 : Math.max(1, ...sorted.map(score))
+  const values = Float32Array.from(sorted.slice(0, 32), row => score(row) / max)
+  const focus = sorted.indexOf(sorted.find(row => rowKey(row) === hover) ?? current)
   const empty = !active || !available.some(key => group.rows.some(row => statFor(row, key).value > 0))
   return <>
     <div className="race-controls">
@@ -111,13 +116,23 @@ function RaceChart({ groups, team }) {
     {empty ? <p className="race-empty">No comparable results published for this group yet.</p> :
       <div className="race-dashboard">
         <ChartSurface key={group.name + active} className="race-bars" role="group" aria-label={group.name + ' by ' + metrics[active]}>
-          {sorted.map((row, index) => <button type="button" key={rowKey(row)} data-home={row === home}
-            aria-pressed={current === row} style={{ '--delay': index * 38 + 'ms' }}
-            onClick={() => setSelected(rowKey(row))}>
-            <span>{row.team}</span>
-            <i><i style={{ width: score(row) / max * 100 + '%' }} /></i>
-            <b>{statFor(row, active).displayValue}</b>
-          </button>)}
+          <div className="race-lanes">
+            {sorted.length <= 32 && <div className="race-field"><div>
+              <ShaderCanvas fragment={fragment} uniforms={{
+                uValues: values, uCount: values.length, uHome: sorted.indexOf(home),
+                uFocus: [values[focus], 1 - (focus + .5) / values.length],
+              }} />
+            </div></div>}
+            {sorted.map(row => <button type="button" key={rowKey(row)} data-home={row === home}
+              aria-pressed={current === row}
+              onMouseEnter={() => setHover(rowKey(row))} onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(rowKey(row))} onBlur={() => setHover(null)}
+              onClick={() => setSelected(rowKey(row))}>
+              <span>{row.team}</span>
+              <i><i style={{ width: score(row) / max * 100 + '%' }} /></i>
+              <b>{statFor(row, active).displayValue}</b>
+            </button>)}
+          </div>
         </ChartSurface>
         <RaceProfile entry={current} team={team} home={current === home} />
       </div>}
