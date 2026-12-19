@@ -257,3 +257,208 @@
 @media (min-width: 961px) and (max-height: 770px) {
   .analytics-plot { height: 130px; }
 }
+
+/* Next Up matchup & live odds telemetry card */
+.next-up-card {
+  grid-column: 1 / -1;
+  padding: 18px var(--pad) 20px;
+}
+.analytics > .next-up-card {
+  margin-bottom: var(--grid-gap);
+}
+.next-up-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.next-up-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.next-up-tag h3 {
+  margin: 0;
+  font: 750 12px/1.2 var(--font-body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+.next-up-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  flex: none;
+}
+.next-up-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #edf3fb;
+  color: var(--secondary);
+  font: 650 11px/1.2 var(--font-body);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.next-up-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  border: 1px solid #c9daf4;
+  background: #f2f7ff;
+  color: var(--primary);
+  font: 650 13px/1.2 var(--font-body);
+  cursor: pointer;
+}
+.next-up-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(16px, 2vw, 26px);
+  align-items: stretch;
+  margin-top: 14px;
+}
+.next-up-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.next-up-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: #f5f8fd;
+  border: 1px solid #dce5f2;
+}
+.next-up-club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.next-up-club.is-opponent {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.next-up-club img {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+}
+.next-up-club > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.next-up-club strong {
+  font: 720 17px/1.2 var(--font-body);
+  letter-spacing: -.025em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.next-up-club span {
+  font: 600 12px/1.2 var(--font-body);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.next-up-vs {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e4ecf8;
+  color: var(--secondary);
+  font: 750 11px/1.1 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.next-up-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+.next-up-facts > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f9fe;
+  border: 1px solid #e1e8f2;
+}
+.next-up-facts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  font: 700 10px/1.2 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+.next-up-facts dd {
+  margin: 0;
+  font: 600 13px/1.35 var(--font-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.next-up-facts dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.next-up-facts .venue-tag {
+  color: inherit;
+  font: inherit;
+}
+.next-up-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #edf4ff;
+  border: 1px solid #d2e2fa;
+  color: var(--secondary);
+  font: 550 12px/1.4 var(--font-body);
+}
+.next-up-odds {
+  min-width: 0;
+}
+@media (max-width: 940px) {
+  .next-up-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 550px) {
+  .next-up-card {
+    padding: 14px var(--pad) 16px;
+  }
+  .next-up-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .next-up-matchup {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  .next-up-club img {
+    width: 32px;
+    height: 32px;
+  }
+  .next-up-club strong {
+    font-size: 15px;
+  }
+  .next-up-cta {
+    width: 100%;
+  }
+}

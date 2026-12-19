@@ -10,10 +10,13 @@ import '../odds.css'
 const signed = n => n == null ? '—' : n > 0 ? '+' + n : String(n)
 const percent = n => (100 * n).toFixed(1) + '%'
 
-function OddsPanel({ team, game }) {
+function OddsPanel({ team, game, embedded = false, onData }) {
   const [opening, setOpening] = useState(false)
   const [expired, setExpired] = useState(false)
   const state = useAsync(({ fresh }) => getSummary(team, game.id, { fresh }), [team.key, game.id])
+  useEffect(() => {
+    if (state.data) onData?.(state.data)
+  }, [onData, state.data])
   useEffect(() => {
     function expire() {
       const delay = Date.parse(game.date) - Date.now()
@@ -34,10 +37,10 @@ function OddsPanel({ team, game }) {
   const clubs = game.home ? [game.opponent, team] : [team, game.opponent]
   const [away, home] = clubs.map(c => c.abbr || c.name)
   const spreadName = { mlb: 'Run line', nhl: 'Puck line' }[team.league] ?? 'Spread'
-  return <section className="odds-panel" aria-label="Pregame betting odds">
+  return <section className={'odds-panel' + (embedded ? ' odds-embedded' : '')} aria-label="Pregame betting odds">
     <div className="odds-top">
       <div className="odds-title"><ChartNoAxesCombined size={20} />Betting odds</div>
-      <span>{away} {game.neutral ? 'vs' : '@'} {home} · {formatDate(game.date)} · {formatTime(game.date)} CT</span>
+      {!embedded && <span>{away} {game.neutral ? 'vs' : '@'} {home} · {formatDate(game.date)} · {formatTime(game.date)} CT</span>}
       <div className="odds-tools">
         {odds?.opening && odds.latest && <div className="odds-switch">
           <button aria-pressed={!opening} onClick={() => setOpening(false)}>Latest</button>
@@ -74,8 +77,10 @@ function OddsPanel({ team, game }) {
   </section>
 }
 
-export function BettingOdds({ team, game }) {
-  return isUpcoming(game) ? <OddsPanel key={team.key + game.id + game.date} team={team} game={game} /> : null
+export function BettingOdds({ team, game, embedded = false, onData }) {
+  return isUpcoming(game)
+    ? <OddsPanel key={team.key + game.id + game.date} team={team} game={game} embedded={embedded} onData={onData} />
+    : null
 }
 
 export function OddsDisclosure({ team, game }) {

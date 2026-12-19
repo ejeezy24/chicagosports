@@ -4,12 +4,13 @@ import {
 } from 'lucide-react'
 import { analyzeSeason, closeGameMargin } from '../analytics.js'
 import { isPartialSchedule } from '../coverage.js'
-import { formatDate, formatTime } from '../format.js'
+import { formatDate } from '../format.js'
 import { snapshotFor, snapshotDate } from '../resultsSnapshot.js'
 import { seasonLabel } from '../seasons.js'
 import { useLivePoll } from '../useLivePoll.js'
 import { useSchedule } from '../useSchedule.js'
 import { PerformanceChart, ScoringChart } from './AnalyticsCharts.jsx'
+import { NextUpCard } from './NextUpCard.jsx'
 import { ErrorState, Loading } from './ui.jsx'
 import { isUpcoming } from '../odds.js'
 
@@ -183,18 +184,7 @@ export function Overview({ team, season, onTab, onGame }) {
   const upcoming = games.filter(g => (g.season == null || Number(g.season) === season) && isUpcoming(g))
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0]
   const nextUp = upcoming && (
-    <section className="analytics-card summary-card next-up-card" aria-label="Next game">
-      <div className="analytics-head">
-        <h3>Next up</h3>
-        <button className="analytics-link" onClick={() => onGame(upcoming)}>Game preview &amp; odds <ArrowRight size={15} /></button>
-      </div>
-      <p>
-        <strong>{upcoming.home ? 'vs' : '@'} {upcoming.opponent?.name ?? 'TBD'}</strong>
-        {' · '}{formatDate(upcoming.date)}
-        {upcoming.timeTbd ? ' · Time TBD' : ` · ${formatTime(upcoming.date)}`}
-        {upcoming.broadcast ? ` · ${upcoming.broadcast}` : ''}
-      </p>
-    </section>
+    <NextUpCard key={team.key + upcoming.id} team={team} game={upcoming} onOpen={onGame} />
   )
   if (!stats) return <div className="analytics">
     {nextUp}

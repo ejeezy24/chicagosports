@@ -49,3 +49,20 @@
   .odds-prices small { display: block; margin: 0; font-size: 11px; }
   .odds-share { padding: 11px; font-size: 13px; }
 }
+.odds-panel.odds-embedded {
+  padding: 14px 16px;
+  border-radius: 11px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.odds-panel.odds-embedded .odds-markets {
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 10px;
+}
+.odds-panel.odds-embedded .odds-share {
+  flex: none;
+  padding: 10px 14px;
+}
