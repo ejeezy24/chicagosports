@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 const weekly = JSON.parse(readFileSync(new URL('../../public/data/players/bears-2026.json', import.meta.url)))
+const caleb = weekly.players.find(p => p.player_display_name === 'Caleb Williams')
+const calebLast = caleb.log.at(-1)
+const calebLast5Start = caleb.log.slice(-5)[0]
+const calebLastEpa = calebLast.stats.passing_epa.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const calebYards = String(caleb.passing_yards)
+const calebYdsPerGame = (caleb.passing_yards / caleb.games).toFixed(2)
+const calebCmpPct = (100 * caleb.completions / caleb.attempts).toFixed(1) + '%'
 const playerPage = '/?team=bears&tab=players&season=2026'
 
 // Deliberately shorter synthetic log with a gap between appearances, distinct
@@ -53,8 +60,8 @@ test('selecting a rival and swapping players keeps each team, stat and cutoff wi
   await expect(panel.getByLabel('Player B team').locator('option')).toHaveCount(32)
   await chooseRival(panel)
   const yards = panel.locator('.pi-versus > div').filter({ hasText: 'YDS' }).locator('strong')
-  await expect(yards).toHaveText(['2306', '371'])
-  await expect(panel.locator('.duel-cutoffs')).toHaveText('CHI through Week 13 · GB through Week 4')
+  await expect(yards).toHaveText([calebYards, '371'])
+  await expect(panel.locator('.duel-cutoffs')).toHaveText(`CHI through Week ${weekly.through} · GB through Week 4`)
   await expect(panel.locator('.pi-shape')).toHaveCount(2)
 
   await panel.getByRole('button', { name: 'Swap players' }).press('Enter')
@@ -62,8 +69,8 @@ test('selecting a rival and swapping players keeps each team, stat and cutoff wi
   await expect(panel.getByLabel('Player B team')).toHaveValue('bears')
   await expect(panel.getByLabel('Player A', { exact: true })).toHaveValue('gb-2')
   await expect(panel.locator('.pi-versus b')).toHaveText(['Alex Bay', 'Caleb Williams'])
-  await expect(yards).toHaveText(['371', '2306'])
-  await expect(panel.locator('.duel-cutoffs')).toHaveText('GB through Week 4 · CHI through Week 13')
+  await expect(yards).toHaveText(['371', calebYards])
+  await expect(panel.locator('.duel-cutoffs')).toHaveText(`GB through Week 4 · CHI through Week ${weekly.through}`)
   await panel.getByRole('button', { name: /All \d+ stats/ }).click()
   await expect(panel.getByRole('button', { name: 'Key stats' })).toHaveAttribute('aria-expanded', 'true')
   await expect(page).toHaveURL(/team=bears/)
@@ -75,7 +82,7 @@ test('mobile comparison aligns appearances, changes metric and shows gaps after 
   await chooseRival(panel)
   await panel.getByRole('button', { name: 'By game' }).click()
   const slider = panel.getByRole('slider')
-  await expect(slider).toHaveAttribute('max', '9')
+  await expect(slider).toHaveAttribute('max', String(caleb.log.length))
   await slider.press('Home')
   await expect(slider).toHaveAttribute('aria-valuetext', 'Game 1, Caleb Williams 269, Alex Bay 160')
   await panel.getByLabel('Player comparison metric').selectOption('EPA')
@@ -85,7 +92,7 @@ test('mobile comparison aligns appearances, changes metric and shows gaps after 
   await expect(slider).toHaveAttribute('aria-valuetext', 'Game 2, Caleb Williams -0.27, Alex Bay 5.25')
   await expect(panel.locator('.compare-scrub label span')).toHaveText(['Week 2 · MIN', 'Week 4 · MIN'])
   await slider.press('End')
-  await expect(slider).toHaveAttribute('aria-valuetext', 'Game 9, Caleb Williams 4.39, Alex Bay —')
+  await expect(slider).toHaveAttribute('aria-valuetext', `Game ${caleb.log.length}, Caleb Williams ${calebLastEpa}, Alex Bay —`)
   await expect(panel.locator('.compare-scrub')).toContainText('No appearance')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await panel.getByRole('button', { name: 'Season', exact: true }).click()
@@ -125,11 +132,11 @@ test('player profile opens comparisons and per-game mode uses each player’s ow
   await expect(panel).toBeFocused()
   await chooseRival(panel)
   await panel.getByLabel('Per game').check()
-  await expect(panel.locator('.pi-versus > div').filter({ hasText: 'YDS/G' }).locator('strong')).toHaveText(['256.22', '185.50'])
-  await expect(panel.locator('.pi-versus > div').filter({ hasText: 'CMP%' }).locator('strong')).toHaveText(['66.2%', '71.8%'])
+  await expect(panel.locator('.pi-versus > div').filter({ hasText: 'YDS/G' }).locator('strong')).toHaveText([calebYdsPerGame, '185.50'])
+  await expect(panel.locator('.pi-versus > div').filter({ hasText: 'CMP%' }).locator('strong')).toHaveText([calebCmpPct, '71.8%'])
   await panel.getByRole('button', { name: 'By game' }).click()
   await panel.getByLabel('Player comparison range').selectOption('5')
   await expect(panel.getByRole('slider')).toHaveAttribute('max', '5')
   await panel.getByRole('slider').press('Home')
-  await expect(panel.locator('.compare-scrub label span')).toHaveText(['Week 8 · SEA', 'Week 1 · DET'])
+  await expect(panel.locator('.compare-scrub label span')).toHaveText([`Week ${calebLast5Start.week} · ${calebLast5Start.opponent}`, 'Week 1 · DET'])
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getSummary, getScoreboard, getStandings, getSchedule } from '../src/api.js'
+import { getSummary, getScoreboard, getStandings, getSchedule, getTeamStats, getBearsAnalytics, getPlayerLog } from '../src/api.js'
 
 test('returning to a live feed expires stale client data and fresh refresh bypasses it',async()=>{
  const oldFetch=globalThis.fetch
@@ -23,6 +23,16 @@ test('returning to a live feed expires stale client data and fresh refresh bypas
   clock+=31_000
   assert.notDeepEqual(await getStandings(team,2026),standings)
   assert.notDeepEqual(await getSummary(team,'cache-test'),await getSummary(team,'cache-test',{fresh:true}))
+  for (const load of [
+    () => getTeamStats(team, 2026),
+    () => getBearsAnalytics('impact', 2026),
+    () => getPlayerLog(team, 2026, '12345', 'Hitting'),
+  ]) {
+    const first = await load()
+    assert.deepEqual(await load(), first)
+    clock += 61_000
+    assert.notDeepEqual(await load(), first)
+  }
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow}
 })
 

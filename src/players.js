@@ -153,7 +153,7 @@ export function mlbRosterGroups(payload, season) {
  * URLs containing commas — `.../f_auto,q_auto/...` — so splitting on commas
  * alone shifts every later column.
  */
-function csvRow(line) {
+export function csvRow(line) {
   const out = []
   let field = ''
   let quoted = false

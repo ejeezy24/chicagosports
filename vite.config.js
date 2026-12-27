@@ -46,6 +46,7 @@ function vercelFunctions() {
     '/api/nfl-schedule': '/api/nfl-schedule.js',
     '/api/nfl-roster': '/api/nfl-roster.js',
     '/api/nfl-player-stats': '/api/nfl-player-stats.js',
+    '/api/nfl-bears-analytics': '/api/nfl-bears-analytics.js',
     '/api/nba-history': '/api/nba-history.js',
   }
 

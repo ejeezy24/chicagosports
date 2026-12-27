@@ -45,16 +45,19 @@ export default function Players({ team, season, focusName }) {
   return <Directory team={team} season={season} focusName={focusName} data={data} groups={groups} roster={roster.data} />
 }
 
-function PlayerFile({ team, season, player, bio, groups, close, compare }) {
+function PlayerFile({ team, season, player, bio, groups, currentData, close, compare }) {
   const archive = useAsync(async () => {
     const files = await loadTeamArchiveSnapshots(team)
     if (team.key !== 'bears') return files
-    const recent = await Promise.all([2026, 2025].filter(year => !files.some(f => f.season === year)).map(async year => {
+    const withCurrent = currentData && !files.some(f => f.season === currentData.season)
+      ? [...files, currentData]
+      : files
+    const recent = await Promise.all([2026, 2025].filter(year => !withCurrent.some(f => f.season === year)).map(async year => {
       const players = await savedFootballPlayers(year).catch(() => null)
       return players ? { season: year, players } : null
     }))
-    return files.concat(recent.filter(Boolean)).sort((a, b) => b.season - a.season)
-  }, [team.key])
+    return withCurrent.concat(recent.filter(Boolean)).sort((a, b) => b.season - a.season)
+  }, [team.key, currentData?.season, currentData?.players?.through])
   const dialog = useRef(null)
   useEffect(() => {
     const el = dialog.current
@@ -130,7 +133,7 @@ function Directory({ team, season, focusName, data, groups, roster }) {
         player={player} pair={pair} select={setPair} changeGroup={changeGroup} through={data.through} />
       {!single && <Leaders key={group.name} group={group} player={player} onPick={pick} />}
     </div>
-    {team.key === 'bears' && <PlayerTracking key={group.name + player.id} group={group.name} season={season} player={player} />}
+    {team.key === 'bears' && <PlayerTracking key={group.name + player.id} group={group.name} season={season} player={player} through={data.through} />}
     <StatTable key={group.name} group={group} selected={player} pick={pick} roster={roster} />
     <div className="pi-source">
       <span>{seasonLabel(team, season)} regular season · {source}
@@ -141,6 +144,7 @@ function Directory({ team, season, focusName, data, groups, roster }) {
       {reference && <a href={reference.url} target="_blank" rel="noreferrer">{reference.label} ↗</a>}
     </div>
     {fileOpen && <PlayerFile team={team} season={season} player={filePlayer} groups={groups}
+      currentData={team.key === 'bears' && data?.players?.length ? { season, players: data } : null}
       compare={filePlayer === featured ? compare : undefined} bio={findPlayerBio(roster, filePlayer) ?? filePlayer} close={() => { showFile(false); if (!selection.group) setSelection({ group: group.name }) }} />}
   </div>
 }

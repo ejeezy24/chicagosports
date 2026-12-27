@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Zap } from 'lucide-react'
+import { getBearsAnalytics } from '../api.js'
+import { hasNewerCompletedWeek, mergeImpactArchives } from '../bearsAnalytics.js'
 import { useAsync } from '../useAsync.js'
 import { formatDate } from '../format.js'
 import { bestDrive, decodePlays, driveSeries, impactStats, matchImpact, situations } from '../impact.js'
@@ -128,13 +130,16 @@ function GameView({ plays, rival, results }) {
 }
 
 export default function BearsImpact({ season, games }) {
-  const { data, error, retry } = useAsync(async () => (await files[season]?.())?.default, [season])
+  const base = useAsync(async () => (await files[season]?.())?.default ?? null, [season])
+  const needsLive = !base.loading && season >= 2025 && hasNewerCompletedWeek(games, Object.keys(base.data?.games ?? {}))
+  const live = useAsync(({ fresh }) => needsLive ? getBearsAnalytics('impact', season, { fresh }) : Promise.resolve(null), [season, needsLive])
+  const data = useMemo(() => mergeImpactArchives(base.data, live.data), [base.data, live.data])
   const [week, setWeek] = useState(null)
   const matches = matchImpact(games, data).reverse()
   const game = matches.find(g => String(g.week) === week) ?? matches[0]
   const rows = data?.games[game?.week]?.plays
   const plays = useMemo(() => rows && decodePlays(rows), [rows])
-  if (error) return <button className="analytics-link" onClick={retry}>Retry win probability</button>
+  if (!data && (base.error || live.error)) return <button className="analytics-link" onClick={base.error ? base.retry : live.retry}>Retry win probability</button>
   if (!plays) return null
   const latestWeek = matches[0]?.week
   const capturedAt = data?.meta?.capturedAt

@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { RadioTower } from 'lucide-react'
+import { getBearsAnalytics } from '../api.js'
+import { maxTrackingWeek, mergeTrackingSeason } from '../bearsAnalytics.js'
 import tracking from '../bearsTracking.json'
+import { useAsync } from '../useAsync.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 
 const labels = {
@@ -20,9 +23,14 @@ const labels = {
 
 const pretty = (n, unit) => +n.toFixed(1) + unit
 
-export function PlayerTracking({ group, player, season }) {
+export function PlayerTracking({ group, player, season, through }) {
   const [week, setWeek] = useState(null)
-  const tracked = tracking.seasons[season]?.[group]?.[player.id]
+  const baseSeason = tracking.seasons[season] ?? null
+  const latestWeek = Math.max(Number(through) || 0, ...(player.log ?? []).map(g => Number(g.week) || 0))
+  const needsLive = season >= 2025 && latestWeek > maxTrackingWeek(baseSeason)
+  const live = useAsync(({ fresh }) => needsLive ? getBearsAnalytics('tracking', season, { fresh }) : Promise.resolve(null), [season, needsLive])
+  const seasonData = useMemo(() => mergeTrackingSeason(baseSeason, live.data?.tracking), [baseSeason, live.data])
+  const tracked = seasonData?.[group]?.[player.id]
   if (!tracked) return null
   const points = player.log.filter(g => tracked[g.week]).map(g => ({ ...g, line: tracked[g.week] }))
   if (!points.length) return null

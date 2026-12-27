@@ -1,11 +1,8 @@
 import { Fragment, memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarDays, CalendarPlus, ChevronDown, Image, RotateCcw, SlidersHorizontal, Ticket } from 'lucide-react'
-import { getSchedule, getScoreboard } from '../api.js'
-import { scheduleEvents, recordFromGames, scoreboardScores, withLiveScores } from '../espn.js'
+import { recordFromGames } from '../espn.js'
 import { formatDate, formatTime, isSameDay, monthKey } from '../format.js'
 import { currentSeasonFor, seasonLabel } from '../seasons.js'
-import { useAsync } from '../useAsync.js'
-import { useLivePoll } from '../useLivePoll.js'
 import { calendarSchedule, downloadCalendar, downloadSchedule, groupedMonths, initialOpenMonths, reconcileOpenMonths } from '../scheduleTools.js'
 import { gameLink } from '../urlState.js'
 import { copyText } from '../share.js'
@@ -13,7 +10,7 @@ import { useFan, SpoilerGate } from '../FanContext.jsx'
 import { filterGames, gameKey, seasonSummary } from '../fan.js'
 import { isPartialSchedule } from '../coverage.js'
 import { calendarGames, downloadCalendar as exportCalendar } from '../calendar.js'
-import { useGameStart } from '../useSchedule.js'
+import { useSchedule } from '../useSchedule.js'
 import { TicketEditor } from './GameCard.jsx'
 import { ScheduleFilters, DEFAULT_FILTERS, activeFilterCount } from './ScheduleFilters.jsx'
 import { previewDetails } from '../gameDay.js'
@@ -34,36 +31,7 @@ export function Schedule({ team, season, seasonType, onSeasonTypeChange, gameId,
   const [newestFirst, setNewestFirst] = useState(
     () => Number(season) === Number(currentSeasonFor(team)),
   )
-  const state = useAsync(
-    ({ fresh }) => getSchedule(team, season, seasonType, { fresh }),
-    [team.key, season, seasonType],
-  )
-
-  // Hoisted out of the render prop below: hooks can't run in there, and this is
-  // also the normalizer that used to run twice on every render.
-  const scheduled = useMemo(
-    () => scheduleEvents(state.data, team.espnId),
-    [state.data, team.espnId],
-  )
-
-  // `state === 'in'` can only be true for the current season, so no season
-  // guard is needed here.
-  const anyLive = scheduled.some((g) => g.state === 'in')
-
-  // The schedule payload leaves the score out entirely while a game is being
-  // played, so a running score has to come from the league scoreboard and be
-  // laid over the top. Only fetched while something is actually live.
-  const live = useAsync(
-    ({ fresh }) => (anyLive ? getScoreboard(team, { fresh }) : Promise.resolve(null)),
-    [team.key, anyLive],
-  )
-  useLivePoll(live.refresh, anyLive)
-
-  const withScores = useMemo(
-    () => withLiveScores(scheduled, scoreboardScores(live.data)),
-    [scheduled, live.data],
-  )
-  useGameStart(state.refresh, withScores)
+  const { state, games: withScores } = useSchedule(team, season, seasonType)
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const filtered = useMemo(() => filterGames(withScores, filters), [withScores, filters])
   const exportable = calendarGames(filtered)

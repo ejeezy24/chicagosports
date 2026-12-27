@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       const result = await loadFootballWeeks(team, season)
       res.statusCode = 200
       res.setHeader('Content-Type', 'application/json')
-      res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=21600')
+      res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600')
       return res.end(JSON.stringify(result))
     }
     const upstream = await fetch(`${SOURCE}/stats_player_reg_${season}.csv`, {

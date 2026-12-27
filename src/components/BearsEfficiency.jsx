@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, Gauge } from 'lucide-react'
-import { bearsEfficiency } from '../bearsData.js'
+import { useBearsEfficiency } from '../useBearsEfficiency.js'
 import { formatDate } from '../format.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { QuarterMatrix } from './QuarterMatrix.jsx'
@@ -111,7 +111,7 @@ function QuarterScoring({ bears, opponents }) {
 
 export function BearsEfficiency({ games }) {
   const [sample, setSample] = useState({ id: '' })
-  const season = bearsEfficiency(games)
+  const season = useBearsEfficiency(games)
   if (!season) return null
   const selected = season.games.find(row => String(row.game.id) === sample.id)
   const { bears, opponents } = selected ?? season

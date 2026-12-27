@@ -1,0 +1,40 @@
+name: Refresh live snapshots
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 11 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.12.0
+          cache: npm
+      - run: npm ci
+      - run: npm run snapshots
+      - run: npm test
+      - name: Commit updated snapshot files
+        run: |
+          SNAPSHOT_PATHS=(
+            src/resultsSnapshot.json
+            src/bearsSnapshot.json
+            src/passing.json
+            src/bearsTracking.json
+            src/impact2025.json
+            src/impact2026.json
+            public/data/players/bears-2025.json
+            public/data/players/bears-2026.json
+          )
+          if git diff --quiet -- "${SNAPSHOT_PATHS[@]}"; then exit 0; fi
+          git config user.name "chicagosports-snapshots-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -- "${SNAPSHOT_PATHS[@]}"
+          git commit -m "Refresh live game snapshots"
+          git push

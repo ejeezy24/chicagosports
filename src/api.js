@@ -164,7 +164,8 @@ async function request(hostKey, path, params, options = {}) {
   const pending = fetchWithRetry(host.prefix + url, options)
 
   const ttl = /\/(scoreboard|summary|teams\/\d+(?:\/schedule)?)\/?$/.test(path) ? 30_000
-    : /\/standings\/?$/.test(path) ? 60_000 : CACHE_TTL_MS
+    : /\/(standings|statistics|roster)\/?$|\/(club-stats|game-log)\/|\/gamelog\/?$|\/people\/\d+\/stats\/?$|\/api\/(?:nfl-player-stats|nfl-bears-analytics)\/?$/.test(path) ? 60_000
+    : CACHE_TTL_MS
   remember(key, pending, ttl)
   // Don't cache failures — but only evict this attempt. Without the identity
   // check a failed refresh would throw away a newer, good payload that other
@@ -270,10 +271,12 @@ export const usesArchiveData = (team, season, now = new Date()) =>
  * call now answers 404 for every league. The core API carries the same numbers,
  * but keys the season type in the path rather than a query parameter.
  */
-export function getTeamStats(team, season, seasonType = 2) {
+export function getTeamStats(team, season, seasonType = 2, { fresh } = {}) {
   return request(
     'core',
     `/v2/sports/${team.sport}/leagues/${team.league}/seasons/${season}/types/${seasonType}/teams/${team.espnId}/statistics`,
+    undefined,
+    { fresh },
   )
 }
 
@@ -370,6 +373,10 @@ export async function getFootballPlayers(team, season) {
 
 export function savedFootballPlayers(season) {
   return request('own', '/data/players/bears-' + season + '.json')
+}
+
+export function getBearsAnalytics(kind, season, { fresh } = {}) {
+  return request('own', '/api/nfl-bears-analytics', { kind, season }, { fresh, timeoutMs: 25_000 })
 }
 
 export async function getPlayerDirectory(team, season) {

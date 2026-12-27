@@ -30,6 +30,14 @@ export function upstreamCacheControl(source, path, status) {
   if (source === 'site' && /\/standings\/?$/.test(path ?? '')) {
     return 'public, max-age=0, s-maxage=60, stale-while-revalidate=60'
   }
+  if (
+    (source === 'core' && /\/statistics\/?$/.test(path ?? '')) ||
+    (source === 'web' && /\/gamelog\/?$/.test(path ?? '')) ||
+    (source === 'nhl' && /\/(club-stats|player\/\d+\/game-log)\//.test(path ?? '')) ||
+    (source === 'mlb' && /\/people\/\d+\/stats\/?$/.test(path ?? ''))
+  ) {
+    return 'public, max-age=0, s-maxage=60, stale-while-revalidate=120'
+  }
   return 'public, max-age=0, s-maxage=300, stale-while-revalidate=900'
 }
 

@@ -2,6 +2,16 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 const weekly = JSON.parse(readFileSync(new URL('../../public/data/players/bears-2026.json', import.meta.url)))
+const caleb = weekly.players.find(p => p.player_display_name === 'Caleb Williams')
+const log = caleb.log
+const count = log.length
+const midIdx = Math.round(0.5 * (count - 1))
+const mid = log[midIdx]
+const midNext = log[midIdx + 1]
+const midPrev = log[midIdx - 1]
+const last = log.at(-1)
+const last5 = log.slice(-5)
+const reading = (g, key, unit) => `Week ${g.week} · ${g.opponent} · ${g.stats[key].toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit}`
 const playerPage = '/?team=bears&tab=players&season=2026'
 
 test.beforeEach(async ({ page }) => {
@@ -16,7 +26,7 @@ async function openLog(page) {
   const plot = page.locator('.pi-game-plot')
   await expect(plot).toHaveRole('slider')
   await expect(plot).toHaveAccessibleName('Yards by game')
-  await expect(plot).toHaveAttribute('aria-valuemax', '9')
+  await expect(plot).toHaveAttribute('aria-valuemax', String(count))
   await plot.scrollIntoViewIfNeeded()
   return plot
 }
@@ -32,7 +42,7 @@ async function expectLine(plot) {
   const line = plot.locator('svg polyline')
   await expect(line).toBeVisible()
   await expect(line).toHaveCSS('opacity', '1')
-  await expect.poll(() => line.evaluate(node => node.points.numberOfItems)).toBe(9)
+  await expect.poll(() => line.evaluate(node => node.points.numberOfItems)).toBe(count)
 }
 
 test('default shader follows pointer and keyboard, replots EPA and switches to line view and back', async ({ page }) => {
@@ -47,11 +57,11 @@ test('default shader follows pointer and keyboard, replots EPA and switches to l
   const canvas = plot.locator('canvas[data-ready="true"]')
   await expect(shader).toHaveAttribute('aria-pressed', 'true')
   await expect(canvas).toBeVisible()
-  // The fifth appearance is Week 8 because Williams missed several games.
-  await plot.hover()
-  await expectReading(page, plot, 5, 'Week 8 · SEA · 247 yards')
+  const box = await plot.boundingBox()
+  await plot.hover({ position: { x: box.width * midIdx / (count - 1), y: box.height / 2 } })
+  await expectReading(page, plot, midIdx + 1, reading(mid, 'passing_yards', 'yards'))
   await plot.press('ArrowRight')
-  await expectReading(page, plot, 6, 'Week 9 · TB · 279 yards')
+  await expectReading(page, plot, midIdx + 2, reading(midNext, 'passing_yards', 'yards'))
 
   await page.getByLabel('Game log metric').selectOption('EPA')
   await expect(plot).toHaveAccessibleName('Expected points added by game')
@@ -64,7 +74,7 @@ test('default shader follows pointer and keyboard, replots EPA and switches to l
   await expect(line).toHaveAttribute('aria-pressed', 'true')
   await expectLine(plot)
   await plot.press('End')
-  await expectReading(page, plot, 9, 'Week 13 · JAX · 4.39 EPA')
+  await expectReading(page, plot, count, reading(last, 'passing_epa', 'EPA'))
   await shader.click()
   await expect(shader).toHaveAttribute('aria-pressed', 'true')
   await expect(canvas).toBeVisible()
@@ -81,9 +91,9 @@ test('reduced motion keeps the mobile game log still and keyboard accessible', a
   await page.getByLabel('Game log range').selectOption('5')
   await expect(plot).toHaveAttribute('aria-valuemax', '5')
   await plot.press('Home')
-  await expectReading(page, plot, 1, 'Week 8 · SEA · 247 yards')
+  await expectReading(page, plot, 1, reading(last5[0], 'passing_yards', 'yards'))
   await plot.press('ArrowUp')
-  await expectReading(page, plot, 2, 'Week 9 · TB · 279 yards')
+  await expectReading(page, plot, 2, reading(last5[1], 'passing_yards', 'yards'))
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
@@ -97,12 +107,13 @@ test('without WebGL2 the SVG line, labels and selected game still respond to inp
   })
   const plot = await openLog(page)
   await expectLine(plot)
-  await expect(plot.locator('.pi-tick-x').first()).toHaveText('W1')
-  await expect(plot.locator('.pi-tick-x').last()).toHaveText('W13')
-  await plot.click()
-  await expectReading(page, plot, 5, 'Week 8 · SEA · 247 yards')
+  await expect(plot.locator('.pi-tick-x').first()).toHaveText('W' + log[0].week)
+  await expect(plot.locator('.pi-tick-x').last()).toHaveText('W' + last.week)
+  const box = await plot.boundingBox()
+  await plot.click({ position: { x: box.width * midIdx / (count - 1), y: box.height / 2 } })
+  await expectReading(page, plot, midIdx + 1, reading(mid, 'passing_yards', 'yards'))
   await plot.press('ArrowLeft')
-  await expectReading(page, plot, 4, 'Week 7 · NE · 308 yards')
+  await expectReading(page, plot, midIdx, reading(midPrev, 'passing_yards', 'yards'))
   await page.getByLabel('Game log metric').selectOption('EPA')
   await expectLine(plot)
   await plot.press('Home')

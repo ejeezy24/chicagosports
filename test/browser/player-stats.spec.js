@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 const weekly = JSON.parse(readFileSync(new URL('../../public/data/players/bears-2026.json', import.meta.url)))
+const tracking = JSON.parse(readFileSync(new URL('../../src/bearsTracking.json', import.meta.url)))
+const caleb = weekly.players.find(p => p.player_display_name === 'Caleb Williams')
+const calebYards = caleb.passing_yards.toLocaleString('en-US')
+const calebTrackedCount = Object.keys(tracking.seasons['2026'].Passing[caleb.player_id]).length
 const playerPage = '/?team=bears&tab=players&season=2026'
 
 test.beforeEach(async ({ page }) => {
@@ -17,7 +21,7 @@ test('weekly metrics, comparisons and team leaders select the correct quarterbac
   const field = page.locator('.pi-name select')
   await expect(field.locator('option:checked')).toHaveText('Caleb Williams')
   const log = page.getByRole('slider', { name: 'Yards by game' })
-  await expect(log).toHaveAttribute('aria-valuemax', '9')
+  await expect(log).toHaveAttribute('aria-valuemax', String(caleb.log.length))
   await log.press('Home')
   await expect(log).toHaveAttribute('aria-valuetext', /Week 1 .*269 yards/)
   await page.getByLabel('Game log range').selectOption('5')
@@ -64,7 +68,7 @@ test('phone layout, saved fallback, spoiler protection and reduced motion', asyn
   await expect(page.locator('.pi-source')).toContainText('Saved')
   await expect(page.locator('.pi-trace')).toHaveCSS('animation-name', 'none')
   await expect(page.locator('.pi-shape').first()).toHaveCSS('animation-name', 'none')
-  await expect(page.locator('.pi-track-plot button')).toHaveCount(9)
+  await expect(page.locator('.pi-track-plot button')).toHaveCount(calebTrackedCount)
   for (const category of ['Rushing', 'Receiving', 'Defense', 'Kicking', 'Punting']) {
     await page.getByRole('button', { name: category, exact: true }).click()
     await expect(page.locator('.pi-table h3')).toContainText(category)
@@ -80,6 +84,6 @@ test('missing weekly history keeps the selected player and shows team ranks', as
   await page.route('**/api/nfl-player-stats**', route => route.fulfill({ json: totals }))
   await page.goto(playerPage)
   await expect(page.locator('.pi-ranks')).toContainText('Team ranks')
-  await expect(page.locator('.pi-kpis')).toContainText('2,306')
+  await expect(page.locator('.pi-kpis')).toContainText(calebYards)
   await expect(page.locator('.pi-tracking')).toHaveCount(0)
 })

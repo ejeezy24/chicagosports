@@ -83,10 +83,12 @@ throws missing either coordinate stay off the chart. Use the play button to step
 through a game or select **Zones** to see expected points added per throw.
 The bars in QB tracking also select games by click or arrow key.
 
-The December 13, 2026 snapshots cover all 17 regular-season games in 2025
-and 12 through Week 13 of 2026, with 970 charted throws. New finals can
-appear on the live schedule before the detailed charts catch up. Refresh
-the game IDs first, then the box scores and passing data, and run the checks.
+The December 26, 2026 snapshots cover all 17 regular-season games in 2025
+and 15 through Week 16 of 2026, with 1,059 charted throws. When newer
+completed games appear on the live schedule, the app automatically fetches
+their box scores and nflverse analytics (`/api/nfl-bears-analytics`) so charts
+stay current without waiting for a snapshot refresh. Refresh the checked-in
+snapshots anytime with:
 
 ```bash
 npm run snapshots          # refresh and validate all snapshots with rollback

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Pause, Play } from 'lucide-react'
+import { getBearsAnalytics } from '../api.js'
+import { hasNewerCompletedWeek, joinPassingToSchedule, mergePassingWeeks } from '../bearsAnalytics.js'
+import { useAsync } from '../useAsync.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { PassDensity } from './PassDensity.jsx'
 import { layoutThrows, lanes, results, zoneTotals } from '../passingStats.js'
@@ -194,8 +197,16 @@ function Tracking({ qb, weeks, season, select }) {
 export default function PassingLab({ games, season }) {
   const [selection, select] = useState('')
   const [view, setView] = useState('Throws')
-  const schedule = new Map(games.map(g => [String(g.id), g]))
-  const weeks = (passing.seasons[season] ?? []).filter(q => schedule.has(q.id))
+  const baseWeeks = useMemo(() => passing.seasons[season] ?? [], [season])
+  const knownWeeks = useMemo(() => new Set(baseWeeks.map(q => Number(q.week))), [baseWeeks])
+  const needsLive = season >= 2025 && hasNewerCompletedWeek(games, knownWeeks)
+  const live = useAsync(({ fresh }) => needsLive ? getBearsAnalytics('passing', season, { fresh }) : Promise.resolve(null), [season, needsLive])
+  const schedule = useMemo(() => new Map(games.map(g => [String(g.id), g])), [games])
+  const weeks = useMemo(() => {
+    const matchedBase = baseWeeks.filter(q => schedule.has(q.id))
+    const matchedLive = live.data?.weeks ? joinPassingToSchedule(live.data.weeks, games, knownWeeks) : []
+    return mergePassingWeeks(matchedBase, matchedLive)
+  }, [baseWeeks, games, knownWeeks, live.data, schedule])
   const qb = weeks.find(q => keyOf(q) === selection) ?? weeks[0]
   if (!qb) return null
   const matchup = q => 'Wk ' + q.week + ' · ' + schedule.get(q.id).opponent.abbr

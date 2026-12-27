@@ -32,6 +32,7 @@ test('archive views survive browser back and forward', async ({ page }) => {
 })
 
 test('primary dynamic controls expose accessible state', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-19T18:00:00Z'))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('**/espn/apis/site/v2/sports/baseball/mlb/teams/16/schedule**', (route) => route.fulfill({
     contentType: 'application/json',

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChartBar, ChevronDown, Scale, Trophy } from 'lucide-react'
-import { getStandings } from '../api.js'
+import { getStandings, usesArchiveData } from '../api.js'
 import { seasonLabel } from '../seasons.js'
 import { prepareStandings, sortStandings } from '../standingsMetrics.js'
 import { useAsync } from '../useAsync.js'
+import { useLivePoll } from '../useLivePoll.js'
 import { ChartSurface } from './AnalyticsCharts.jsx'
 import { ClubLogo } from './ClubLogo.jsx'
 import { ShaderCanvas } from './ShaderCanvas.jsx'
@@ -23,7 +24,8 @@ export function Standings({ team, season }) {
 }
 
 function StandingsFeed({ team, season }) {
-  const state = useAsync(() => getStandings(team, season), [team.key, season])
+  const state = useAsync(({ fresh }) => getStandings(team, season, { fresh }), [team.key, season])
+  useLivePoll(state.refresh, !usesArchiveData(team, season), 5 * 60_000)
   const groups = useMemo(() => prepareStandings(state.data, team, season), [state.data, team, season])
   return (
     <Async state={state} what="standings" rows={4} isEmpty={() => !groups.length}

@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useEffect, useState } from 'react'
 import { ChartBar, ChartSpline, ChevronDown, SlidersHorizontal, Split } from 'lucide-react'
 import { getStandings, getTeamStats } from '../api.js'
 import { curatedStatCategories, footballStatsFromGames, statCategories } from '../espn.js'
 import { analyzeSeason } from '../analytics.js'
-import { bearsEfficiency } from '../bearsData.js'
+import { useBearsEfficiency } from '../useBearsEfficiency.js'
 import { isPartialSchedule } from '../coverage.js'
 import { formatDate } from '../format.js'
 import { snapshotFor } from '../resultsSnapshot.js'
@@ -23,16 +23,26 @@ function displayRate(key, value) {
   return (key === 'margin' && value > 0 ? '+' : '') + value.toFixed(2)
 }
 
-function RankingChart({ team, season }) {
+function RankingChart({ team, season, played = 0 }) {
   const [local, setLocal] = useState(false)
   // A missing standings feed must not prevent access to the statistics feed.
-  const { data } = useAsync(async () => {
-    const standings = await getStandings(team, season, { level: 2 })
+  const { data, refresh } = useAsync(async ({ fresh }) => {
+    const standings = await getStandings(team, season, { level: 2, fresh })
     return {
       league: teamRanks(standings, team, season),
       local: teamRanks(standings, team, season, true),
     }
   }, [team.key, season])
+  const lastPlayed = useRef({ key: team.key, season, played: 0 })
+  useEffect(() => {
+    const prev = lastPlayed.current
+    if (prev.key !== team.key || prev.season !== season) {
+      lastPlayed.current = { key: team.key, season, played }
+      return
+    }
+    if (played > prev.played && prev.played > 0) refresh()
+    lastPlayed.current = { key: team.key, season, played }
+  }, [team.key, season, played, refresh])
   const chart = local ? data?.local : data?.league
   if (!chart) return null
   const { metrics, count, conference } = chart
@@ -134,11 +144,26 @@ export function TeamStats({ team, season }) {
   const [advanced, setAdvanced] = useState(false)
   const football = team.sport === 'football'
   const schedule = useSchedule(team, season)
-  const provider = useAsync(() => football ? Promise.resolve(null) : getTeamStats(team, season), [team.key, season])
-  const saved = schedule.state.loading || schedule.state.error
+  const provider = useAsync(({ fresh }) => football ? Promise.resolve(null) : getTeamStats(team, season, 2, { fresh }), [team.key, season])
+  const snapshotGames = useMemo(() => snapshotFor(team, season), [team, season])
+  const liveEmptyWithSnapshot = !schedule.state.loading && !schedule.state.error && schedule.games.length === 0 && snapshotGames.length > 0
+  const saved = schedule.state.loading || !!schedule.state.error || liveEmptyWithSnapshot
   const stats = useMemo(() => isPartialSchedule(team, season) ? null :
-    analyzeSeason(team, saved ? snapshotFor(team, season) : schedule.games, season), [team, season, schedule.games, saved])
-  const efficiency = useMemo(() => football && stats ? bearsEfficiency(stats.games) : null, [football, stats])
+    analyzeSeason(team, saved ? snapshotGames : schedule.games, season), [team, season, schedule.games, saved, snapshotGames])
+  const efficiencyGames = useMemo(() => football && stats ? stats.games : [], [football, stats])
+  const efficiency = useBearsEfficiency(efficiencyGames)
+  const played = stats?.played ?? 0
+  const lastPlayed = useRef({ key: team.key, season, played: 0 })
+  const { refresh: refreshProvider } = provider
+  useEffect(() => {
+    const prev = lastPlayed.current
+    if (prev.key !== team.key || prev.season !== season) {
+      lastPlayed.current = { key: team.key, season, played }
+      return
+    }
+    if (!football && played > prev.played && prev.played > 0) refreshProvider()
+    lastPlayed.current = { key: team.key, season, played }
+  }, [team.key, season, played, football, refreshProvider])
   const feed = football ? schedule.state : provider
   const state = football ? {
     ...feed,
@@ -156,8 +181,8 @@ export function TeamStats({ team, season }) {
         <TeamTrend team={team} games={stats.games} efficiency={efficiency} />
         <Breakdown team={team} games={stats.games} efficiency={efficiency} />
       </div>}
-      {saved && stats && <p className="compare-caption">Saved results for {seasonLabel(team, season)}. {schedule.state.error && <button className="analytics-link" onClick={schedule.state.retry}>Retry schedule</button>}</p>}
-      <RankingChart team={team} season={season} />
+      {saved && stats && <p className="compare-caption">{liveEmptyWithSnapshot ? 'Live schedule returned no games; showing saved results' : 'Saved results'} for {seasonLabel(team, season)}. {(schedule.state.error || liveEmptyWithSnapshot) && <button className="analytics-link" onClick={liveEmptyWithSnapshot ? schedule.state.refresh : schedule.state.retry}>Retry schedule</button>}</p>}
+      <RankingChart team={team} season={season} played={played} />
       <Panel
         title={`${seasonLabel(team, season)} team statistics`}
         aside={team.sport === 'football' ? 'Regular-season record · scoring' : 'Totals · per game · ESPN rank'}

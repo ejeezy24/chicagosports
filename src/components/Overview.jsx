@@ -7,7 +7,6 @@ import { isPartialSchedule } from '../coverage.js'
 import { formatDate } from '../format.js'
 import { snapshotFor, snapshotDate } from '../resultsSnapshot.js'
 import { seasonLabel } from '../seasons.js'
-import { useLivePoll } from '../useLivePoll.js'
 import { useSchedule } from '../useSchedule.js'
 import { PerformanceChart, ScoringChart } from './AnalyticsCharts.jsx'
 import { NextUpCard } from './NextUpCard.jsx'
@@ -165,7 +164,6 @@ function StatNotes({ team, stats, unit, season }) {
 
 export function Overview({ team, season, onTab, onGame }) {
   const { games, state } = useSchedule(team, season)
-  useLivePoll(state.refresh, games.some(game => game.state === 'in'))
   const snapshotGames = useMemo(() => snapshotFor(team, season), [team, season])
   // Snapshots bridge loading, errors, and an unexpected empty live response
   // when this exact club and season already has saved completed games.
@@ -201,7 +199,7 @@ export function Overview({ team, season, onTab, onGame }) {
       {team.key === 'bears' && <Suspense fallback={null}>
         <PassingLab games={stats.games} season={season} />
       </Suspense>}
-      {team.key === 'bears' && [2025, 2026].includes(season) && <Suspense fallback={null}>
+      {team.key === 'bears' && season >= 2025 && <Suspense fallback={null}>
         <BearsImpact games={stats.games} season={season} />
       </Suspense>}
       <PerformanceChart series={stats.series} onGame={onGame} />

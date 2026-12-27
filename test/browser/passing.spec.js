@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { snapshotFor } from '../../src/resultsSnapshot.js'
 import { teamByKey } from '../../src/teams.js'
 
 const season = snapshotFor(teamByKey('bears'), 2026).filter(game => game.week <= 13)
+const passing2026 = JSON.parse(readFileSync(new URL('../../src/passing.json', import.meta.url))).seasons['2026']
+const week5Expected = name => passing2026.find(w => w.week === 5 && w.name === name).expected.toFixed(1) + '%'
 const now = new Date('2026-12-13T18:00:00Z')
 
 async function visit(page, games = season) {
@@ -28,14 +31,14 @@ test('Week 5 quarterbacks share a game but keep distinct throws and tracking sta
   await select.selectOption({ label: 'Wk 5 · GB · Tyson Bagent' })
   await expect(tracking.getByRole('heading', { name: 'Tyson Bagent' })).toBeVisible()
   await expect(tracking).toContainText('12/21 · 87 YDS · 0 TD · 2 INT')
-  await expect(tracking.locator('.qb-bars b')).toHaveText(['57.1%', '63.8%'])
+  await expect(tracking.locator('.qb-bars b')).toHaveText(['57.1%', week5Expected('Tyson Bagent')])
   await expect(slider).toHaveAttribute('aria-valuemax', '21')
   await expect(slider).toHaveAttribute('aria-valuetext', /Q3 00:41 · Intercepted/)
   await expect(panel.locator('.pass-spot [data-result=INT]')).toHaveCount(2)
   await select.selectOption({ label: 'Wk 5 · GB · Case Keenum' })
   await expect(tracking.getByRole('heading', { name: 'Case Keenum' })).toBeVisible()
   await expect(tracking).toContainText('11/19 · 108 YDS · 0 TD · 1 INT')
-  await expect(tracking.locator('.qb-bars b')).toHaveText(['57.9%', '68.9%'])
+  await expect(tracking.locator('.qb-bars b')).toHaveText(['57.9%', week5Expected('Case Keenum')])
   await expect(slider).toHaveAttribute('aria-valuenow', '19')
   await expect(slider).toHaveAttribute('aria-valuetext', /Q4 01:10 · Incomplete/)
   await expect(panel.locator('.pass-spot [data-result=INT]')).toHaveCount(1)
